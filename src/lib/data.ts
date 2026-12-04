@@ -19,26 +19,88 @@ export type StageId =
   | "printing"
   | "active"
 
-export type Stage = { id: StageId; label: string; lane: LaneId }
+/**
+ * `description` is the tooltip on the stage's column title: what the stage is, said to the
+ * organization admin who uses this page. Not in Figma. The Logistics ones are Oppizi's own
+ * definitions of its pipeline stages (the "Countries - Pipeline" guide and the "Country
+ * Campaign Pipeline" PRD in Confluence, both written for Oppizi ops), reworded for the admin.
+ * Each stays under the 140 characters the library allows a tooltip.
+ */
+export type Stage = { id: StageId; label: string; lane: LaneId; description: string }
 
 export const STAGES: Stage[] = [
-  { id: "draft", label: "Draft", lane: "preparation" },
-  { id: "submit", label: "Ready to submit", lane: "preparation" },
-  { id: "admin-approval", label: "Admin approval", lane: "preparation" },
-  { id: "in-review", label: "In review", lane: "logistics" },
-  { id: "code-review", label: "Code review", lane: "logistics" },
-  { id: "digital-proof", label: "Digital proof", lane: "logistics" },
-  { id: "printing", label: "Printing", lane: "logistics" },
-  { id: "active", label: "Active", lane: "logistics" },
+  {
+    id: "draft",
+    label: "Draft",
+    lane: "preparation",
+    description:
+      "The team is still building the campaign. Rejected campaigns come back here with your reason.",
+  },
+  {
+    id: "submit",
+    label: "Ready to submit",
+    lane: "preparation",
+    description: "The campaign is complete, but the team has not sent it for your approval yet.",
+  },
+  {
+    id: "admin-approval",
+    label: "Admin approval",
+    lane: "preparation",
+    description:
+      "Waiting for you. Approve a campaign to send it to Oppizi, or reject it with a reason.",
+  },
+  {
+    id: "in-review",
+    label: "In review",
+    lane: "logistics",
+    description:
+      "Oppizi checks that the campaign can be delivered as planned, then approves or declines it.",
+  },
+  {
+    id: "code-review",
+    label: "Code review",
+    lane: "logistics",
+    description:
+      "Oppizi checks the QR code link and promo codes that will be printed, so results can be tracked.",
+  },
+  {
+    id: "digital-proof",
+    label: "Digital proof",
+    lane: "logistics",
+    description:
+      "The printer prepares a proof of the final artwork. It has to be confirmed before printing starts.",
+  },
+  {
+    id: "printing",
+    label: "Printing",
+    lane: "logistics",
+    description: "The proof is confirmed and the campaign is being printed.",
+  },
+  {
+    id: "active",
+    label: "Active",
+    lane: "logistics",
+    description: "The campaign is live: its mail pieces or flyers are being delivered.",
+  },
 ]
 
 export const ALL_STAGE_IDS = STAGES.map((stage) => stage.id)
 
 // Figma follows each title with who the lane is with ("with your teams", "with Oppizi").
-// Those were removed for now: the titles stand on their own.
-export const LANES: { id: LaneId; title: string }[] = [
-  { id: "preparation", title: "Campaign Setup" },
-  { id: "logistics", title: "Logistics" },
+// Those were removed from the bars: the titles stand on their own, and `description`, the
+// tooltip on the title, says whose side of the pipeline the lane is.
+export const LANES: { id: LaneId; title: string; description: string }[] = [
+  {
+    id: "preparation",
+    title: "Campaign Setup",
+    description: "Your side of the pipeline: your teams build the campaign, then you approve it.",
+  },
+  {
+    id: "logistics",
+    title: "Logistics",
+    description:
+      "Oppizi's side: once you approve, Oppizi reviews, proofs, prints and delivers the campaign.",
+  },
 ]
 
 export type Tone = "warning" | "destructive" | "success"

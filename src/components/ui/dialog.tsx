@@ -2,6 +2,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { IconX } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
+import { Tooltip } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 export const Dialog = DialogPrimitive.Root
@@ -36,12 +37,14 @@ export function DialogContent({
         {...props}
       >
         {children}
-        <DialogPrimitive.Close
-          render={<Button variant="ghost" size="icon-xs" className="absolute top-[19px] right-[19px]" />}
-        >
-          <IconX />
-          <span className="sr-only">Close</span>
-        </DialogPrimitive.Close>
+        <Tooltip content="Close">
+          <DialogPrimitive.Close
+            render={<Button variant="ghost" size="icon-xs" className="absolute top-[19px] right-[19px]" />}
+          >
+            <IconX />
+            <span className="sr-only">Close</span>
+          </DialogPrimitive.Close>
+        </Tooltip>
       </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>
   )

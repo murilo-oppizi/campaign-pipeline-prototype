@@ -14,9 +14,10 @@ import {
   type Icon,
 } from "@tabler/icons-react"
 
+import { Tooltip } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-type Item = { label: string; icon: Icon; selected?: boolean }
+type Item ={ label: string; icon: Icon; selected?: boolean }
 
 const SECTIONS: { title: string; items: Item[] }[] = [
   {
@@ -96,15 +97,20 @@ export function Sidebar({
           )}
         >
           {!collapsed && <Logo iconOnly={false} />}
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-expanded={!collapsed}
-            className="focus-ring text-foreground hover:bg-accent -m-1.5 flex size-8 items-center justify-center rounded-md transition-colors"
+          <Tooltip
+            content={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            side={collapsed ? "right" : "bottom"}
           >
-            <IconLayoutSidebar className="size-5" />
-          </button>
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!collapsed}
+              className="focus-ring text-foreground hover:bg-accent -m-1.5 flex size-8 items-center justify-center rounded-md transition-colors"
+            >
+              <IconLayoutSidebar className="size-5" />
+            </button>
+          </Tooltip>
         </div>
       </div>
 
@@ -120,23 +126,26 @@ export function Sidebar({
               {collapsed ? <span className="bg-border h-px w-6" /> : section.title}
             </div>
             {section.items.map((item) => (
-              <a
-                key={item.label}
-                href="#"
-                onClick={(event) => event.preventDefault()}
-                aria-current={item.selected ? "page" : undefined}
-                title={collapsed ? item.label : undefined}
-                className={cn(
-                  "focus-ring flex h-10 items-center gap-2 rounded-md py-2 text-base font-medium transition-colors",
-                  collapsed ? "w-10 justify-center px-2" : "pr-3 pl-2",
-                  item.selected
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground hover:bg-accent"
-                )}
-              >
-                <item.icon className="size-5 shrink-0" />
-                {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
-              </a>
+              // Collapsed, an item is only its icon, so its name moves to a tooltip (and stays
+              // in aria-label for screen readers). Expanded, the name is on screen: no tooltip.
+              <Tooltip key={item.label} content={item.label} side="right" disabled={!collapsed}>
+                <a
+                  href="#"
+                  onClick={(event) => event.preventDefault()}
+                  aria-current={item.selected ? "page" : undefined}
+                  aria-label={collapsed ? item.label : undefined}
+                  className={cn(
+                    "focus-ring flex h-10 items-center gap-2 rounded-md py-2 text-base font-medium transition-colors",
+                    collapsed ? "w-10 justify-center px-2" : "pr-3 pl-2",
+                    item.selected
+                      ? "bg-primary text-primary-foreground"
+                      : "text-foreground hover:bg-accent"
+                  )}
+                >
+                  <item.icon className="size-5 shrink-0" />
+                  {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
+                </a>
+              </Tooltip>
             ))}
           </div>
         ))}

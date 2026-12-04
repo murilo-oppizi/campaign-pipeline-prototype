@@ -17,6 +17,7 @@ import requesterAvatar from "@/assets/requester-avatar.png"
 import { StatusBadge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
+import { Tooltip } from "@/components/ui/tooltip"
 import { formatMoney, formatNumber, type Campaign } from "@/lib/data"
 import { cn } from "@/lib/utils"
 
@@ -28,10 +29,26 @@ export function actionFor(campaign: Campaign): CardAction {
   return "view"
 }
 
-function Meta({ icon: Icon, children }: { icon: typeof IconMail; children: React.ReactNode }) {
+/**
+ * An icon and a value. The icon is the only label on screen, so the label is also spelled out
+ * in hidden text for screen readers.
+ *
+ * On a card, only the two things with no text at all have a tooltip: the requester's avatar
+ * and the three-dots button. The rows and the badges had one at first, and it was too many.
+ */
+function Meta({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: typeof IconMail
+  label: string
+  children: React.ReactNode
+}) {
   return (
     <span className="flex h-5 min-w-0 items-center gap-1.5">
       <Icon className="text-muted-foreground size-3.5 shrink-0" />
+      <span className="sr-only">{label}:</span>
       <span className="truncate text-sm font-medium">{children}</span>
     </span>
   )
@@ -92,18 +109,21 @@ export function CampaignCard({
           <div className="flex items-start gap-2">
             <h4 className="min-w-0 flex-1 truncate text-base font-semibold">{campaign.name}</h4>
             <Menu>
-              <MenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-2xs"
-                    aria-label={`More actions for ${campaign.name}`}
-                    className="data-[popup-open]:bg-accent"
-                  />
-                }
-              >
-                <IconDots />
-              </MenuTrigger>
+              {/* One button, two jobs: it opens the menu, and names itself on hover. */}
+              <Tooltip content="More actions">
+                <MenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-2xs"
+                      aria-label={`More actions for ${campaign.name}`}
+                      className="data-[popup-open]:bg-accent"
+                    />
+                  }
+                >
+                  <IconDots />
+                </MenuTrigger>
+              </Tooltip>
               <MenuContent>
                 <MenuItem onClick={() => onAction(action, campaign)}>
                   {action === "review" ? <IconClipboardCheck /> : <IconEye />}
@@ -123,30 +143,42 @@ export function CampaignCard({
           <div className="flex h-6 items-center justify-between gap-1.5">
             <span className="text-muted-foreground flex min-w-0 items-center gap-1.5">
               <IconUsers className="size-3.5 shrink-0" />
+              <span className="sr-only">Team:</span>
               <span className="truncate text-sm">{campaign.team}</span>
             </span>
-            <img
-              src={requesterAvatar}
-              alt={campaign.requester}
-              width={24}
-              height={24}
-              className="size-6 shrink-0 rounded-full object-cover"
-            />
+            {/* The requester's name is nowhere else on the card. */}
+            <Tooltip content={`Requested by ${campaign.requester}`}>
+              <img
+                src={requesterAvatar}
+                alt={`Requested by ${campaign.requester}`}
+                width={24}
+                height={24}
+                className="size-6 shrink-0 rounded-full object-cover"
+              />
+            </Tooltip>
           </div>
         </header>
 
         <div className="flex flex-col gap-2 px-[15px]">
           <div className="bg-border h-px w-full" />
           <div className="flex h-5 items-center gap-1.5">
-            <Meta icon={IconMail}>{campaign.channel}</Meta>
+            <Meta icon={IconMail} label="Channel">
+              {campaign.channel}
+            </Meta>
             {campaign.rejection && <StatusBadge tone="destructive">Rejected</StatusBadge>}
           </div>
           <div className="flex h-5 items-center gap-3">
-            <Meta icon={IconStack2}>{formatNumber(campaign.volume)}</Meta>
-            <Meta icon={IconCashBanknote}>{formatMoney(campaign.price)}</Meta>
+            <Meta icon={IconStack2} label="Volume">
+              {formatNumber(campaign.volume)}
+            </Meta>
+            <Meta icon={IconCashBanknote} label="Price">
+              {formatMoney(campaign.price)}
+            </Meta>
           </div>
           <div className="flex h-5 items-center gap-1.5">
-            <Meta icon={IconCalendar}>{campaign.launchDate}</Meta>
+            <Meta icon={IconCalendar} label="Launch date">
+              {campaign.launchDate}
+            </Meta>
             {campaign.due && (
               <StatusBadge tone={campaign.due.tone} icon>
                 {campaign.due.label}

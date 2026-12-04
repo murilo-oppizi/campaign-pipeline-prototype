@@ -1,8 +1,9 @@
 import { LaneCountBadge } from "@/components/ui/badge"
+import { InfoTip } from "@/components/ui/tooltip"
 import type { LaneId } from "@/lib/data"
 import { cn } from "@/lib/utils"
 
-export type LaneHeaderLane = { id: LaneId; title: string; count: number }
+export type LaneHeaderLane = { id: LaneId; title: string; description: string; count: number }
 
 /**
  * Fill, hairline and text of each lane's bar, and of the count pill inside it.
@@ -46,9 +47,27 @@ export function LaneHeader({ lane }: { lane: LaneHeaderLane }) {
 
   return (
     <div className={cn("flex h-9 items-center rounded-lg border px-[15px]", style.bar)}>
-      <div className="sticky left-4 flex w-[280px] max-w-full shrink-0 items-center gap-2 text-sm whitespace-nowrap">
-        <span className="truncate font-medium">{lane.title}</span>
-        <LaneCountBadge value={lane.count} className={cn("inset-ring", style.pill)} />
+      <div className="sticky left-4 flex w-[280px] max-w-full shrink-0 text-sm whitespace-nowrap">
+        <div className="flex min-w-0 items-center gap-2">
+          {/* The dotted line under the title and its tooltip say whose side of the pipeline
+              the lane is, which the bar itself said in Figma ("with your teams", "with
+              Oppizi"). The tooltip belongs to the title, not to the count beside it, so it
+              opens below the title with its left edge on the title's, like a column's.
+
+              Below the lane's title is the title of the lane's first column, so the pointer
+              passes through this tooltip: if it stayed open under the pointer, that column
+              title could not be reached from here. Above the lane's title are the stage
+              switches, which it must not sit on. */}
+          <InfoTip
+            label={lane.title}
+            content={lane.description}
+            side="bottom"
+            align="start"
+            hoverable={false}
+            className="font-medium"
+          />
+          <LaneCountBadge value={lane.count} className={cn("inset-ring", style.pill)} />
+        </div>
       </div>
     </div>
   )

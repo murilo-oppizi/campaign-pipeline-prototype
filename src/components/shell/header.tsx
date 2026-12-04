@@ -4,6 +4,7 @@ import userAvatar from "@/assets/user-avatar.png"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
+import { Tooltip } from "@/components/ui/tooltip"
 
 /** The Canopy monogram shown in the organization switcher. */
 function Monogram() {
@@ -79,14 +80,19 @@ export function Header({
             Ask AI Assistant
           </button>
         </AiRing>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={onToggleTheme}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+        <Tooltip
+          content={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          side="bottom"
         >
-          {theme === "dark" ? <IconSun /> : <IconMoon />}
-        </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onToggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {theme === "dark" ? <IconSun /> : <IconMoon />}
+          </Button>
+        </Tooltip>
         <img
           src={userAvatar}
           alt="Your account"

@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { CampaignCard, type CardAction } from "@/components/pipeline/campaign-card"
 import { LaneHeader } from "@/components/pipeline/lane-header"
 import { CountBadge } from "@/components/ui/badge"
+import { InfoTip } from "@/components/ui/tooltip"
 import { LANES, STAGES, type Campaign, type Stage, type StageId } from "@/lib/data"
 import { cn } from "@/lib/utils"
 
@@ -54,7 +55,20 @@ function Column({
       className="column-in bg-card flex w-[312px] shrink-0 flex-col gap-4 rounded-xl border py-[15px] shadow-xs"
     >
       <header className="flex h-5 items-center justify-between gap-3 px-[15px]">
-        <h3 className="text-foreground truncate text-sm font-medium">{stage.label}</h3>
+        {/* Not in Figma: the dotted line under the title, whose tooltip says what the stage
+            is. It opens below the title with its left edge on the title's, which is also the
+            left edge of the cards: the placement the first version of these tooltips had. It
+            lies over the first card's name, which has nothing to click, and stops 1px short of
+            that card's menu button, so it can stay open while the pointer is on it.
+
+            The other placements were tried and measured on all eight columns: centred above or
+            below the title it hangs out of the board for the leftmost column and covers the
+            lane's title or the menu button of the column before; to the right it runs over
+            the next column's title beside the two longest titles unless it is made narrower
+            than the library's 240px. */}
+        <h3 className="text-foreground flex min-w-0 text-sm font-medium">
+          <InfoTip label={stage.label} content={stage.description} side="bottom" align="start" />
+        </h3>
         <CountBadge value={campaigns.length} />
       </header>
       <div className="flex flex-col gap-3 px-[15px]">
