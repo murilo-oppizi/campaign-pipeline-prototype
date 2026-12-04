@@ -23,10 +23,12 @@ Then open the address the terminal prints (usually http://localhost:5173).
 
 ## What to try
 
+- **Waiting for your approval** (top right of the pipeline card) brings the board into view and
+  scrolls it to the Admin approval column.
 - **Review campaign** on Black Friday Blitz (Admin approval column) opens the campaign details.
 - **Approve and submit** plays the "Campaign submitted" dialog. Send a note or close it: the
   campaign is now the last card of In review, and Admin approval shows its empty state.
-- **Reject** asks for a reason. The campaign goes back to the top of Submit with a Rejected badge,
+- **Reject** asks for a reason. The campaign goes back to the top of Draft with a Rejected badge,
   and "See reason for rejection" shows the note.
 - **Pipeline stages**: click a stage to hide or show its column. "Save view" keeps the selection
   until the page is reloaded.
@@ -41,8 +43,10 @@ Then open the address the terminal prints (usually http://localhost:5173).
 | Part | Status |
 | --- | --- |
 | Page shell, pipeline, cards, review dialog, "Campaign submitted" dialog | From the client-pays section, to the pixel at 1440 wide |
-| Lane headers ("Preparation with your teams", "Logistics with Oppizi") | Changed on purpose. The pipeline frames draw them as white cards 52px tall with the count at the far right, which read as one more card to click. Here each is a tinted bar 36px tall with a 10px radius. Preparation is grey: the neutral subtle fill and darker hairline of the Preparation bar in option N5 of the "Group header colours, neutral alternatives" frame. Logistics is the same bar in the brand's subtle tokens, which is not in Figma. The count follows the label, and the label stays in place while the board scrolls sideways |
-| Admin approval column | Changed on purpose. Figma tints the column pink while a campaign waits there, which read as an error because the brand colour is red. Here the column is plain like the others, and the first card in it has a border that slowly grows and shrinks instead |
+| Pipeline stages | Simplified, and not in Figma yet. Figma has a "Preparation" lane with Targeting, Design, Tracking, Submit and Admin approval. Here the lane is "Campaign Setup" with Draft (the first three merged into one column), Ready to submit (Submit renamed) and Admin approval |
+| Lane headers ("Campaign Setup with your teams", "Logistics with Oppizi") | Changed on purpose. The pipeline frames draw them as white cards 52px tall with the count at the far right, which read as one more card to click. Here each is a tinted bar 36px tall with a 10px radius. Preparation is grey: the neutral subtle fill and darker hairline of the Preparation bar in option N5 of the "Group header colours, neutral alternatives" frame. Logistics is the same bar in the brand's subtle tokens, which is not in Figma. The count follows the label, and the label stays in place while the board scrolls sideways |
+| Admin approval column | Changed on purpose. Figma tints the column pink while a campaign waits there, which read as an error because the brand colour is red. Here the column is plain like the others, and the first card in it has a brand-gradient border that slowly grows and shrinks instead |
+| "Waiting for your approval" button | Added, top right of the Campaign pipeline card. It shows how many campaigns are in Admin approval, scrolls the page down to the board and the board sideways to that column. It switches the stage back on if it was hidden, and clears the filters if they hide every waiting campaign. With nothing waiting it is disabled and shows 0 |
 | Edges of the board | Added. A 24px fade into the board's background appears at the left or right edge while there is more to scroll to on that side. Figma has no scrolled state to compare against |
 | "Live" badge on Active cards | Changed on purpose. Figma hides the icon but keeps the icon's narrower left padding, which leaves the text off-centre. Here it has a check-circle icon, like the alert icon on the "days left" badges |
 | Border of the status badges on cards | Changed on purpose. In Figma every badge keeps the red destructive border, so green "Live" and amber "days left" badges get a red edge. Here each tone uses its own border token |

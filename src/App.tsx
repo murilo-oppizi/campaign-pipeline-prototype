@@ -1,4 +1,4 @@
-import { IconCheck, IconSearch } from "@tabler/icons-react"
+import { IconCheck, IconClipboardCheck, IconSearch } from "@tabler/icons-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { ReasonDialog, RejectDialog } from "@/components/dialogs/reject-dialog"
@@ -9,7 +9,7 @@ import type { CardAction } from "@/components/pipeline/campaign-card"
 import { PrototypePanel, type Scenario } from "@/components/prototype-panel"
 import { Header } from "@/components/shell/header"
 import { Sidebar } from "@/components/shell/sidebar"
-import { StageChip } from "@/components/ui/badge"
+import { CountBadge, StageChip } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { toast, Toaster } from "@/components/ui/toast"
@@ -26,10 +26,11 @@ import {
   type Campaign,
   type StageId,
 } from "@/lib/data"
+import { cn } from "@/lib/utils"
 
 /** The stages left on in the "campaign to review" frame: Admin approval plus all of Logistics. */
 const REVIEW_STAGES: StageId[] = ALL_STAGE_IDS.filter(
-  (id) => !["targeting", "design", "tracking", "submit"].includes(id)
+  (id) => !["draft", "submit"].includes(id)
 )
 
 const sameStages = (a: StageId[], b: StageId[]) =>
@@ -50,14 +51,14 @@ function approve(campaigns: Campaign[], id: string): Campaign[] {
   ]
 }
 
-/** Rejected: the campaign goes back to the top of Submit, carrying the admin's reason. */
+/** Rejected: the campaign goes back to the top of Draft, carrying the admin's reason. */
 function reject(campaigns: Campaign[], id: string, reason: string): Campaign[] {
   const campaign = campaigns.find((item) => item.id === id)
   if (!campaign) return campaigns
   return [
     {
       ...campaign,
-      stage: "submit",
+      stage: "draft",
       due: { label: "22d left", tone: "warning" },
       rejection: { reason, by: CURRENT_USER.name, at: Date.now() },
     },
@@ -143,6 +144,24 @@ export default function App() {
   const showStage = (id: StageId) =>
     setStages((current) => (current.includes(id) ? current : [...current, id]))
 
+  // Campaigns in Admin approval, whatever the filters say: this is what is waiting on the admin.
+  const waiting = campaigns.filter((campaign) => campaign.stage === "admin-approval").length
+
+  /** Brings the campaigns waiting for the admin into view. */
+  const showWaiting = () => {
+    // The shortcut has to show them, so whatever would hide them is undone first: the stage
+    // is switched back on, and filters are cleared if they leave none of them on the board.
+    showStage("admin-approval")
+    if (!shown.some((campaign) => campaign.stage === "admin-approval")) {
+      setSearch("")
+      setTeam("all")
+      setChannel("all")
+      setRequester("all")
+    }
+    // After the board has drawn the column.
+    later(() => board.current?.revealStage("admin-approval"), 60)
+  }
+
   const handleAction = (action: CardAction, campaign: Campaign) => {
     setOpenId(campaign.id)
     if (action === "reason") setReasonOpen(true)
@@ -171,7 +190,7 @@ export default function App() {
   const handleReject = (campaign: Campaign, reason: string) => {
     setRejectOpen(false)
     setCampaigns((current) => reject(current, campaign.id, reason.trim()))
-    showStage("submit")
+    showStage("draft")
     celebrate(campaign.id)
     toast("Campaign rejected", `${campaign.name} is back in drafts with your reason.`)
   }
@@ -212,7 +231,7 @@ export default function App() {
       next === "overview"
         ? ALL_STAGE_IDS
         : next === "rejected"
-          ? [...REVIEW_STAGES, "submit"]
+          ? [...REVIEW_STAGES, "draft"]
           : REVIEW_STAGES
     )
     setCampaigns(
@@ -244,14 +263,36 @@ export default function App() {
             </div>
 
             <section className="bg-card flex flex-col gap-6 rounded-xl border py-[23px] shadow-xs">
-              <div className="flex flex-col gap-1.5 px-[23px]">
-                <h2 className="text-card-foreground text-lg leading-7 font-medium">
-                  Campaign pipeline
-                </h2>
-                <p className="text-muted-foreground text-sm">
-                  Every campaign your clients create, from draft to delivery. You can act only on
-                  orders waiting for your check.
-                </p>
+              <div className="flex items-start justify-between gap-6 px-[23px]">
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <h2 className="text-card-foreground text-lg leading-7 font-medium">
+                    Campaign pipeline
+                  </h2>
+                  <p className="text-muted-foreground text-sm">
+                    Every campaign your clients create, from draft to delivery. You can act only on
+                    orders waiting for your check.
+                  </p>
+                </div>
+                {/* Not in Figma: a shortcut to the one column the admin acts on. The count is the
+                    same number, in the same badge, as on the Admin approval column. */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 gap-1.5 pr-2"
+                  disabled={waiting === 0}
+                  onClick={showWaiting}
+                >
+                  <IconClipboardCheck />
+                  Waiting for your approval
+                  {/* 16px instead of the library's 20px, which is too heavy inside a 32px button. */}
+                  <CountBadge
+                    value={waiting}
+                    className={cn(
+                      "h-4 min-w-4 px-1 text-[11px] leading-none",
+                      waiting === 0 && "bg-muted text-muted-foreground"
+                    )}
+                  />
+                </Button>
               </div>
 
               <div className="flex flex-col gap-5 px-[23px]">

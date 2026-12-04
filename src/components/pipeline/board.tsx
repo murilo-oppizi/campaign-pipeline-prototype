@@ -94,10 +94,15 @@ function Column({
 export type BoardHandle = {
   /** Brings a campaign's card into view, scrolling the canvas and the page. */
   reveal: (campaignId: string) => void
+  /**
+   * Scrolls the page down to the board, and the board sideways until a stage's column is in
+   * the middle of it.
+   */
+  revealStage: (stageId: StageId) => void
 }
 
 /**
- * The kanban canvas: two lanes (Preparation, Logistics), each a header over its columns.
+ * The kanban canvas: two lanes (Campaign Setup, Logistics), each a header over its columns.
  * The canvas scrolls sideways. It is scroll only: there is no drag to pan. A soft fade at
  * either edge shows when there is more to scroll to on that side.
  */
@@ -118,6 +123,22 @@ export const Board = forwardRef<
     reveal(campaignId) {
       const card = canvas.current?.querySelector<HTMLElement>(`[data-campaign="${campaignId}"]`)
       card?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" })
+    },
+    revealStage(stageId) {
+      const element = canvas.current
+      const column = element?.querySelector<HTMLElement>(`[data-stage="${stageId}"]`)
+      if (!element || !column) return
+      // Sideways, the column lands in the middle, with its neighbours visible on both sides.
+      const box = element.getBoundingClientRect()
+      const target = column.getBoundingClientRect()
+      const left = element.scrollLeft + (target.left - box.left) - (box.width - target.width) / 2
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth"
+      element.scrollTo({ left, behavior })
+      // Down the page, the board comes to the top of the view (16px below it, see scroll-mt-4
+      // on the outer box), so the lane bars and column titles are the first thing on screen.
+      element.parentElement?.scrollIntoView({ block: "start", behavior })
     },
   }))
 
@@ -161,7 +182,7 @@ export const Board = forwardRef<
   return (
     // The outer box holds the background and the corners, so the fades stay put while the
     // board scrolls inside it.
-    <div className="bg-muted relative overflow-hidden rounded-xl">
+    <div className="bg-muted relative scroll-mt-4 overflow-hidden rounded-xl">
       <div ref={canvas} className="no-scrollbar overflow-x-auto p-4">
         {lanes.length === 0 ? (
           <div className="bg-card rounded-xl border shadow-xs">
@@ -183,7 +204,7 @@ export const Board = forwardRef<
                 <div
                   className={cn(
                     "flex items-start",
-                    // The Figma frames space Preparation columns by 12px and Logistics by 20px.
+                    // The Figma frames space the first lane's columns by 12px and Logistics by 20px.
                     lane.id === "preparation" ? "gap-3" : "gap-5"
                   )}
                 >

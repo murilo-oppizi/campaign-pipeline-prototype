@@ -207,33 +207,53 @@
 }
 
 /*
- * A border around the card waiting for the admin that grows and shrinks without stopping, the
- * "pulse" variant of Magic UI's Pulsating Button: the ring swells from nothing to 6px and back
- * at a constant colour, so what changes is its size, not its transparency.
+ * A border around the card waiting for the admin that grows and shrinks without stopping, like
+ * the "pulse" variant of Magic UI's Pulsating Button: it swells from nothing to 4px and back,
+ * so what changes is its size, not its transparency. It is slower than the reference, 2s each
+ * way with an ease at both ends, so it reads as breathing.
  *
- * Three things differ from the reference. It reaches 6px instead of 8px. It is slower, 2s each
- * way with an ease at both ends, so it reads as breathing. And the colour is at 35% instead of
- * 50%, because a ring around a whole card is a lot more red than one around a button. There is
- * no glow under it.
+ * The border is a gradient in the brand's colours, strongest at the top left and fading to a
+ * pale pink at the bottom right. The gradient is inside the border only: no glow, no blur.
+ * A box-shadow cannot hold a gradient, so the ring is a layer of its own behind the card,
+ * 4px larger on every side; the card covers the middle of it.
+ *
+ * The layer never changes size. It is revealed by a clip that opens from the card's edge to
+ * the layer's edge. Growing the layer itself looked like a low frame rate: the ring only moves
+ * a few pixels in 2s, and a box's edges snap to whole screen pixels, so it advanced in a handful
+ * of visible jumps. A clip is drawn with fractional, anti-aliased edges, so it glides.
+ *
+ * A version that pulsed twice and stopped was tried and dropped: the quicker pulses left the
+ * ring thin most of the time, and a thin ring shows too little of the gradient.
  */
 @keyframes attention-breathe {
   from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ds-action-primary) 35%, transparent);
+    /* Clipped back to the card's own outline (and its 14px radius): nothing shows. */
+    clip-path: inset(4px round var(--ds-radius-xl));
   }
   to {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--ds-action-primary) 35%, transparent);
+    clip-path: inset(0 round calc(var(--ds-radius-xl) + 4px));
   }
 }
 
-.attention-pulse {
+.attention-ring {
+  position: absolute;
+  z-index: -1;
+  inset: -4px;
+  background: linear-gradient(
+    135deg,
+    var(--ds-tw-brand-500) 0%,
+    var(--ds-tw-brand-300) 55%,
+    var(--ds-tw-brand-200) 100%
+  );
+  pointer-events: none;
   animation: attention-breathe 2s ease-in-out infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Still marked, without the motion: the border holds at a small fixed size. */
-  .attention-pulse {
+  /* Still marked, without the motion: the border holds at half its size. */
+  .attention-ring {
     animation: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-action-primary) 35%, transparent);
+    clip-path: inset(2px round calc(var(--ds-radius-xl) + 2px));
   }
 }
 

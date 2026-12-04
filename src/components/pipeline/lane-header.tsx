@@ -7,8 +7,8 @@ export type LaneHeaderLane = { id: LaneId; title: string; description: string; c
 /**
  * Fill, hairline and text of each lane's bar, and of the count pill inside it.
  *
- * - Preparation ("with your teams") is neutral: the subtle fill with a darker hairline, the
- *   Preparation treatment of option N5 in the "Group header colours, neutral alternatives" frame
+ * - Campaign Setup ("with your teams", called Preparation in Figma) is neutral: the subtle
+ *   fill with a darker hairline, the Preparation treatment of option N5 in the "Group header colours, neutral alternatives" frame
  *   (https://www.figma.com/design/GhaqbZn3ZwyVpk81ku6IBp/White-label?node-id=2692-158254).
  * - Logistics ("with Oppizi") is the same bar in the brand's subtle tokens. This is not in
  *   Figma. It was tried once and dropped, because the Admin approval column next to it was
@@ -28,7 +28,7 @@ const LANES: Record<LaneId, { bar: string; pill: string }> = {
 }
 
 /**
- * The bar above a lane's columns: "Preparation with your teams 10".
+ * The bar above a lane's columns: "Campaign Setup with your teams 10".
  *
  * It differs from the pipeline frames on purpose. There it is a white card 52px tall with the
  * count at the far right, which reads as one more card to click. Here it is:

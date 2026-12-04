@@ -1,14 +1,16 @@
 /**
  * Everything the prototype shows. The campaigns, teams, volumes, prices, dates and badges are the
  * ones in the Figma frames; nothing here talks to a backend.
+ *
+ * The stages are simpler than in Figma. There, the first lane is "Preparation" with five stages:
+ * Targeting, Design, Tracking, Submit and Admin approval. Here it is "Campaign Setup" with three:
+ * Draft (the first three merged), Ready to submit (Submit renamed) and Admin approval.
  */
 
 export type LaneId = "preparation" | "logistics"
 
 export type StageId =
-  | "targeting"
-  | "design"
-  | "tracking"
+  | "draft"
   | "submit"
   | "admin-approval"
   | "in-review"
@@ -20,10 +22,8 @@ export type StageId =
 export type Stage = { id: StageId; label: string; lane: LaneId }
 
 export const STAGES: Stage[] = [
-  { id: "targeting", label: "Targeting", lane: "preparation" },
-  { id: "design", label: "Design", lane: "preparation" },
-  { id: "tracking", label: "Tracking", lane: "preparation" },
-  { id: "submit", label: "Submit", lane: "preparation" },
+  { id: "draft", label: "Draft", lane: "preparation" },
+  { id: "submit", label: "Ready to submit", lane: "preparation" },
   { id: "admin-approval", label: "Admin approval", lane: "preparation" },
   { id: "in-review", label: "In review", lane: "logistics" },
   { id: "code-review", label: "Code review", lane: "logistics" },
@@ -35,7 +35,7 @@ export const STAGES: Stage[] = [
 export const ALL_STAGE_IDS = STAGES.map((stage) => stage.id)
 
 export const LANES: { id: LaneId; title: string; description: string }[] = [
-  { id: "preparation", title: "Preparation", description: "with your teams" },
+  { id: "preparation", title: "Campaign Setup", description: "with your teams" },
   { id: "logistics", title: "Logistics", description: "with Oppizi" },
 ]
 
@@ -106,13 +106,13 @@ type Seed = [
 ]
 
 const SEEDS: Seed[] = [
-  ["New Year Smile Checkup", "Bayside Dental", "Addressed Direct Mail", 12480, 5241.6, "Jan 11, 2027", "targeting"],
-  ["Winter Tune-Up Special", "Riverside Auto Care", "Door-to-door", 9735, 4088.7, "Jan 18, 2027", "targeting"],
-  ["Valentine’s Sweet Box", "Maple Street Bakery", "Addressed Direct Mail", 6420, 2696.4, "Feb 1, 2027", "targeting"],
-  ["January Membership Drive", "Northside Fitness", "Every Door Direct Mail", 28156, 11825.52, "Jan 4, 2027", "design"],
-  ["Puppy Wellness Month", "Lakeview Vet", "Addressed Direct Mail", 8300, 3486, "Jan 25, 2027", "design"],
-  ["Game Day Pizza Deals", "Harbor Pizza Co.", "Hand-to-hand", 22875, 9607.5, "Jan 8, 2027", "tracking"],
-  ["New Year Yoga Intro", "Cedar Park Yoga", "Addressed Direct Mail", 7150, 3003, "Jan 2, 2027", "tracking"],
+  ["New Year Smile Checkup", "Bayside Dental", "Addressed Direct Mail", 12480, 5241.6, "Jan 11, 2027", "draft"],
+  ["Winter Tune-Up Special", "Riverside Auto Care", "Door-to-door", 9735, 4088.7, "Jan 18, 2027", "draft"],
+  ["Valentine’s Sweet Box", "Maple Street Bakery", "Addressed Direct Mail", 6420, 2696.4, "Feb 1, 2027", "draft"],
+  ["January Membership Drive", "Northside Fitness", "Every Door Direct Mail", 28156, 11825.52, "Jan 4, 2027", "draft"],
+  ["Puppy Wellness Month", "Lakeview Vet", "Addressed Direct Mail", 8300, 3486, "Jan 25, 2027", "draft"],
+  ["Game Day Pizza Deals", "Harbor Pizza Co.", "Hand-to-hand", 22875, 9607.5, "Jan 8, 2027", "draft"],
+  ["New Year Yoga Intro", "Cedar Park Yoga", "Addressed Direct Mail", 7150, 3003, "Jan 2, 2027", "draft"],
   ["Winter Injury Prevention", "Summit Physio", "Addressed Direct Mail", 11900, 4998, "Dec 15, 2026", "submit", ["14d left", "warning"]],
   ["Holiday Boarding Reminder", "Riverbend Vet", "Every Door Direct Mail", 9240, 3880.8, "Dec 11, 2026", "submit", ["10d left", "warning"]],
   ["Holiday Gift Cards", "Harbor Fitness", "Every Door Direct Mail", 18400, 7728, "Dec 10, 2026", "in-review", ["9d left", "warning"]],
@@ -181,7 +181,7 @@ export function initialCampaigns(): Campaign[] {
     })
   )
 
-  // Black Friday Blitz sits in Admin approval, the last Preparation stage.
+  // Black Friday Blitz sits in Admin approval, the last Campaign Setup stage.
   const firstLogistics = seeded.findIndex((campaign) => campaign.stage === "in-review")
   seeded.splice(firstLogistics, 0, { ...BLACK_FRIDAY })
   return seeded
