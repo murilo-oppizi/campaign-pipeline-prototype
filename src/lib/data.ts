@@ -115,6 +115,9 @@ const SEEDS: Seed[] = [
   ["New Year Yoga Intro", "Cedar Park Yoga", "Addressed Direct Mail", 7150, 3003, "Jan 2, 2027", "draft"],
   ["Winter Injury Prevention", "Summit Physio", "Addressed Direct Mail", 11900, 4998, "Dec 15, 2026", "submit", ["14d left", "warning"]],
   ["Holiday Boarding Reminder", "Riverbend Vet", "Every Door Direct Mail", 9240, 3880.8, "Dec 11, 2026", "submit", ["10d left", "warning"]],
+  // Not in Figma: a second campaign waiting for the admin, so the plural label, the "first card
+  // only" rule of the breathing border and approving one of two can all be tried.
+  ["Spring Open House", "Oakwood Realty", "Every Door Direct Mail", 15200, 6384, "Dec 18, 2026", "admin-approval", ["17d left", "warning"]],
   ["Holiday Gift Cards", "Harbor Fitness", "Every Door Direct Mail", 18400, 7728, "Dec 10, 2026", "in-review", ["9d left", "warning"]],
   ["New Listings: Oakwood", "Oakwood Realty", "Addressed Direct Mail", 14050, 5901, "Dec 9, 2026", "in-review", ["8d left", "warning"]],
   ["Flu Shot Reminder", "Greenleaf Clinics", "Hand-to-hand", 26700, 11214, "Dec 8, 2026", "in-review", ["7d left", "destructive"]],
@@ -159,7 +162,10 @@ const BLACK_FRIDAY: Campaign = {
   promoCode: "PROMO10",
 }
 
-/** The board as it is in the first Figma frame: one campaign waiting for the admin. */
+/**
+ * The board as it is in the first Figma frame, with Black Friday Blitz waiting for the admin,
+ * plus one more campaign waiting behind it that Figma does not have.
+ */
 export function initialCampaigns(): Campaign[] {
   const seeded = SEEDS.map(
     ([name, team, channel, volume, price, launchDate, stage, due], index): Campaign => ({
@@ -181,9 +187,9 @@ export function initialCampaigns(): Campaign[] {
     })
   )
 
-  // Black Friday Blitz sits in Admin approval, the last Campaign Setup stage.
-  const firstLogistics = seeded.findIndex((campaign) => campaign.stage === "in-review")
-  seeded.splice(firstLogistics, 0, { ...BLACK_FRIDAY })
+  // Black Friday Blitz is the first card in Admin approval, the last Campaign Setup stage.
+  const firstWaiting = seeded.findIndex((campaign) => campaign.stage === "admin-approval")
+  seeded.splice(firstWaiting, 0, { ...BLACK_FRIDAY })
   return seeded
 }
 
@@ -198,6 +204,17 @@ const moneyFormat = new Intl.NumberFormat("en-US", {
 
 export const formatNumber = (value: number) => numberFormat.format(value)
 export const formatMoney = (value: number) => moneyFormat.format(value)
+
+/**
+ * The label of the shortcut to Admin approval: "1 campaign to approve", "3 campaigns to
+ * approve", or "Nothing to approve". It uses the words of the column it leads to, whose empty
+ * state also reads "Nothing to approve".
+ */
+export function waitingLabel(count: number) {
+  if (count === 0) return "Nothing to approve"
+  const noun = count === 1 ? "campaign" : "campaigns"
+  return `${formatNumber(count)} ${noun} to approve`
+}
 
 export const DEFAULT_REJECTION_REASON =
   "I feel like we should reach a wider audience. What do you think? Let's aim for over 50k!"

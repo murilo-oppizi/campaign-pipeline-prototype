@@ -9,7 +9,7 @@ import type { CardAction } from "@/components/pipeline/campaign-card"
 import { PrototypePanel, type Scenario } from "@/components/prototype-panel"
 import { Header } from "@/components/shell/header"
 import { Sidebar } from "@/components/shell/sidebar"
-import { CountBadge, StageChip } from "@/components/ui/badge"
+import { StageChip } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { toast, Toaster } from "@/components/ui/toast"
@@ -23,10 +23,10 @@ import {
   REQUESTERS,
   STAGES,
   TEAMS,
+  waitingLabel,
   type Campaign,
   type StageId,
 } from "@/lib/data"
-import { cn } from "@/lib/utils"
 
 /** The stages left on in the "campaign to review" frame: Admin approval plus all of Logistics. */
 const REVIEW_STAGES: StageId[] = ALL_STAGE_IDS.filter(
@@ -273,25 +273,19 @@ export default function App() {
                     orders waiting for your check.
                   </p>
                 </div>
-                {/* Not in Figma: a shortcut to the one column the admin acts on. The count is the
-                    same number, in the same badge, as on the Admin approval column. */}
+                {/* Not in Figma: a shortcut to the one column the admin acts on. While something
+                    is waiting it is the page's main action, so it is a primary button and says
+                    how many in words. With nothing waiting it steps back to a disabled outline
+                    button, so the brand colour only shows when there is something to do. */}
                 <Button
-                  variant="outline"
+                  variant={waiting === 0 ? "outline" : "default"}
                   size="sm"
-                  className="shrink-0 gap-1.5 pr-2"
+                  className="shrink-0"
                   disabled={waiting === 0}
                   onClick={showWaiting}
                 >
                   <IconClipboardCheck />
-                  Waiting for your approval
-                  {/* 16px instead of the library's 20px, which is too heavy inside a 32px button. */}
-                  <CountBadge
-                    value={waiting}
-                    className={cn(
-                      "h-4 min-w-4 px-1 text-[11px] leading-none",
-                      waiting === 0 && "bg-muted text-muted-foreground"
-                    )}
-                  />
+                  {waitingLabel(waiting)}
                 </Button>
               </div>
 
