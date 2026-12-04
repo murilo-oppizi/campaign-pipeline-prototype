@@ -42,8 +42,8 @@ function Column({
   /*
    * Every column looks the same. Figma tints the Admin approval column with the brand colour
    * while it has something to act on, but the brand is red, so the tint read as an error.
-   * The cue is now a border that breathes around the first card in the column. Only the
-   * first, so a column with several campaigns waiting has one place to start.
+   * The cue is now a border that breathes around every card in the column: they are all in
+   * the same state, waiting for the admin, so they are all marked the same way.
    */
   const needsAdmin = stage.id === "admin-approval"
 
@@ -75,12 +75,12 @@ function Column({
             />
           )
         ) : (
-          campaigns.map((campaign, index) => (
+          campaigns.map((campaign) => (
             <CampaignCard
               key={campaign.id}
               campaign={campaign}
               arrived={campaign.id === arrivedId}
-              pulse={needsAdmin && index === 0}
+              pulse={needsAdmin}
               onAction={onAction}
               onCopyLink={onCopyLink}
             />

@@ -11,6 +11,8 @@ import {
   IconUsers,
 } from "@tabler/icons-react"
 
+import { useState } from "react"
+
 import requesterAvatar from "@/assets/requester-avatar.png"
 import { StatusBadge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -35,6 +37,28 @@ function Meta({ icon: Icon, children }: { icon: typeof IconMail; children: React
   )
 }
 
+/** One full breath of the border, out and back: twice the 2s of the animation in index.css. */
+const BREATH_MS = 4000
+
+/**
+ * The breathing border behind a card that is waiting for the admin.
+ *
+ * Every ring on the page breathes in step, however many there are and whenever each one
+ * appeared, so several waiting cards rise and fall together instead of flickering against each
+ * other. Each ring starts its animation part-way through, at the point a ring that had been
+ * running since the page opened would have reached by now.
+ */
+function AttentionRing() {
+  const [delay] = useState(() => -(performance.now() % BREATH_MS))
+  return (
+    <span
+      aria-hidden="true"
+      className="attention-ring"
+      style={{ animationDelay: `${delay}ms` }}
+    />
+  )
+}
+
 /** Card (Tray, Sm) for one campaign in a pipeline column. */
 export function CampaignCard({
   campaign,
@@ -45,7 +69,7 @@ export function CampaignCard({
 }: {
   campaign: Campaign
   arrived: boolean
-  /** Breathes a gradient border around the card: the one the admin should act on first. */
+  /** Breathes a gradient border around the card: it is waiting for the admin. */
   pulse?: boolean
   onAction: (action: CardAction, campaign: Campaign) => void
   onCopyLink: (campaign: Campaign) => void
@@ -56,7 +80,7 @@ export function CampaignCard({
     // The wrapper gives the breathing border a layer to sit on, behind the card.
     <div className="relative isolate">
       {/* One animation at a time: a card that is still arriving does not breathe yet. */}
-      {pulse && !arrived && <span aria-hidden="true" className="attention-ring" />}
+      {pulse && !arrived && <AttentionRing />}
       <article
         data-campaign={campaign.id}
         className={cn(
