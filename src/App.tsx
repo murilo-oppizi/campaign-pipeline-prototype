@@ -17,6 +17,7 @@ import {
   ALL_STAGE_IDS,
   BLACK_FRIDAY_ID,
   CHANNELS,
+  CURRENT_USER,
   DEFAULT_REJECTION_REASON,
   initialCampaigns,
   REQUESTERS,
@@ -58,7 +59,7 @@ function reject(campaigns: Campaign[], id: string, reason: string): Campaign[] {
       ...campaign,
       stage: "submit",
       due: { label: "22d left", tone: "warning" },
-      rejection: { reason },
+      rejection: { reason, by: CURRENT_USER.name, at: Date.now() },
     },
     ...campaigns.filter((item) => item.id !== id),
   ]

@@ -35,6 +35,8 @@
 
   --color-muted: var(--ds-neutral-muted);
   --color-muted-foreground: var(--ds-neutral-muted-foreground);
+  --color-subtle: var(--ds-neutral-subtle);
+  --color-adaptive-20: var(--ds-alpha-adaptive-20);
   --color-accent: var(--ds-neutral-accent);
   --color-accent-foreground: var(--ds-neutral-accent-foreground);
 
@@ -46,11 +48,14 @@
   --color-brand-subtle: var(--ds-brand-subtle);
   --color-brand-subtle-foreground: var(--ds-brand-subtle-foreground);
   --color-brand-border: var(--ds-brand-border);
+
   --color-brand-solid: var(--ds-brand-solid);
   --color-brand-solid-foreground: var(--ds-brand-solid-foreground);
 
   --color-success-solid: var(--ds-status-success-solid);
   --color-success-subtle: var(--ds-status-success-subtle);
+  --color-success-border: var(--ds-status-success-border);
+  --color-warning-border: var(--ds-status-warning-border);
   --color-warning-solid: var(--ds-status-warning-solid);
   --color-warning-subtle: var(--ds-status-warning-subtle);
 
@@ -134,31 +139,45 @@
     scrollbar-color: var(--ds-alpha-adaptive-20) transparent;
   }
 
-  /* "Ask AI Assistant": 1px gradient border, as in the header component. */
-  .ai-border {
-    position: relative;
-    border: 1px solid transparent;
-    background:
-      linear-gradient(var(--ds-surface-card), var(--ds-surface-card)) padding-box,
-      linear-gradient(
-          200deg,
-          var(--ds-interaction-border) 0%,
-          #9747ff 51.4%,
-          var(--ds-action-primary) 100%
-        )
-        border-box;
+  /*
+   * The Oppizi AI ring, the same as on the Route suggestions button of the EDDM waves prototype:
+   * a pink-to-indigo arc that circles an element. It goes on a layer just behind the element,
+   * 1px larger on every side. In the components layer so utilities (opacity, blur) can adjust it.
+   */
+  .ai-glow {
+    background: conic-gradient(
+      from var(--glow-angle),
+      transparent 0%,
+      var(--ai-from) 15%,
+      var(--ai-to) 32%,
+      transparent 50%
+    );
+    animation: glow-spin var(--glow-speed, 2.4s) linear infinite;
   }
+}
 
-  .ai-border:hover {
-    background:
-      linear-gradient(var(--ds-neutral-accent), var(--ds-neutral-accent)) padding-box,
-      linear-gradient(
-          200deg,
-          var(--ds-interaction-border) 0%,
-          #9747ff 51.4%,
-          var(--ds-action-primary) 100%
-        )
-        border-box;
+/* Oppizi AI look, as on the eddm.com hero: brand pink to AI indigo. */
+:root {
+  --ai-from: #ef2b55;
+  --ai-to: #4f39f6;
+}
+
+/* Registered as an angle so the gradient's start can be animated. */
+@property --glow-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes glow-spin {
+  to {
+    --glow-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-glow {
+    animation: none;
   }
 }
 
@@ -185,6 +204,37 @@
 
 .card-arrive {
   animation: card-arrive 0.9s var(--ease-out-soft) both;
+}
+
+/*
+ * A border around the card waiting for the admin that grows and shrinks without stopping, the
+ * "pulse" variant of Magic UI's Pulsating Button: the ring swells from nothing to 6px and back
+ * at a constant colour, so what changes is its size, not its transparency.
+ *
+ * Three things differ from the reference. It reaches 6px instead of 8px. It is slower, 2s each
+ * way with an ease at both ends, so it reads as breathing. And the colour is at 35% instead of
+ * 50%, because a ring around a whole card is a lot more red than one around a button. There is
+ * no glow under it.
+ */
+@keyframes attention-breathe {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ds-action-primary) 35%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--ds-action-primary) 35%, transparent);
+  }
+}
+
+.attention-pulse {
+  animation: attention-breathe 2s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Still marked, without the motion: the border holds at a small fixed size. */
+  .attention-pulse {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-action-primary) 35%, transparent);
+  }
 }
 
 @keyframes count-pop {

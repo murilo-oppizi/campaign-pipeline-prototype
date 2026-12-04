@@ -31,7 +31,7 @@ Then open the address the terminal prints (usually http://localhost:5173).
 - **Pipeline stages**: click a stage to hide or show its column. "Save view" keeps the selection
   until the page is reloaded.
 - **Search, Teams, Channels, Requester** filter the cards; the counts follow.
-- **Drag the board** sideways (or scroll it) to see the other stages.
+- **Scroll the board** sideways to see the other stages.
 - **Moon icon** (top right) switches between light and dark mode.
 - **Prototype state** (bottom left) jumps straight to a designed state: the full overview, the
   campaign to review, the review dialog, the submitted dialog, and the approved and rejected boards.
@@ -41,9 +41,17 @@ Then open the address the terminal prints (usually http://localhost:5173).
 | Part | Status |
 | --- | --- |
 | Page shell, pipeline, cards, review dialog, "Campaign submitted" dialog | From the client-pays section, to the pixel at 1440 wide |
+| Lane headers ("Preparation with your teams", "Logistics with Oppizi") | Changed on purpose. The pipeline frames draw them as white cards 52px tall with the count at the far right, which read as one more card to click. Here each is a tinted bar 36px tall with a 10px radius. Preparation is grey: the neutral subtle fill and darker hairline of the Preparation bar in option N5 of the "Group header colours, neutral alternatives" frame. Logistics is the same bar in the brand's subtle tokens, which is not in Figma. The count follows the label, and the label stays in place while the board scrolls sideways |
+| Admin approval column | Changed on purpose. Figma tints the column pink while a campaign waits there, which read as an error because the brand colour is red. Here the column is plain like the others, and the first card in it has a border that slowly grows and shrinks instead |
+| Edges of the board | Added. A 24px fade into the board's background appears at the left or right edge while there is more to scroll to on that side. Figma has no scrolled state to compare against |
+| "Live" badge on Active cards | Changed on purpose. Figma hides the icon but keeps the icon's narrower left padding, which leaves the text off-centre. Here it has a check-circle icon, like the alert icon on the "days left" badges |
+| Border of the status badges on cards | Changed on purpose. In Figma every badge keeps the red destructive border, so green "Live" and amber "days left" badges get a red edge. Here each tone uses its own border token |
+| Border of "Ask AI Assistant" | Changed on purpose. Figma draws a static gradient border. Here it is the animated AI ring from the Route suggestions button of the EDDM waves prototype: a pink-to-indigo arc that circles the button, with a soft halo |
+| Audience rows in the details dialog | Changed on purpose, visible in dark mode only. Figma uses the library Item (Outline), filled with surface/card, which in dark mode is darker than the dialog. Here the rows use the outline-background token, the same fill as outline buttons |
+| Admin avatar (header and rejection note) | A photo supplied by the designer, in place of the avatar in the Figma frames |
 | Reject dialog, "Campaign rejected" toast, rejected card | From the "Campaigns - Reject campaign" section of the same file |
 | "Campaign submitted" animation | The same timeline as the code layer in the Figma file |
-| Artwork tab, "Reason for rejection" dialog, card menu, "Note sent" toast | Not designed yet; built in the same visual language so the prototype has no dead ends |
+| Artwork tab, "Reason for rejection" dialog, card menu, "Note sent" toast | Not designed yet; built in the same visual language so the prototype has no dead ends. The reason dialog shows who rejected and how long ago; the admin is "Murilo Goncalves", with the avatar from the header |
 | Details dialog for campaigns outside Admin approval | The Black Friday Blitz layout with placeholder audiences, read-only |
 | Dark mode | Comes from the tokens; there is no dark frame in Figma to compare against |
 

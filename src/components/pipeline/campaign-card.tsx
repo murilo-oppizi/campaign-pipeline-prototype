@@ -39,11 +39,14 @@ function Meta({ icon: Icon, children }: { icon: typeof IconMail; children: React
 export function CampaignCard({
   campaign,
   arrived,
+  pulse = false,
   onAction,
   onCopyLink,
 }: {
   campaign: Campaign
   arrived: boolean
+  /** Breathes a border around the card: this is the one the admin should act on first. */
+  pulse?: boolean
   onAction: (action: CardAction, campaign: Campaign) => void
   onCopyLink: (campaign: Campaign) => void
 }) {
@@ -54,7 +57,9 @@ export function CampaignCard({
       data-campaign={campaign.id}
       className={cn(
         "bg-card flex flex-col gap-3 overflow-hidden rounded-xl border pt-[15px]",
-        arrived && "card-arrive"
+        arrived && "card-arrive",
+        // One animation at a time: a card that is still arriving does not breathe yet.
+        pulse && !arrived && "attention-pulse"
       )}
     >
       <header className="flex flex-col gap-1 px-[15px]">
@@ -117,11 +122,7 @@ export function CampaignCard({
         <div className="flex h-5 items-center gap-1.5">
           <Meta icon={IconCalendar}>{campaign.launchDate}</Meta>
           {campaign.due && (
-            <StatusBadge
-              tone={campaign.due.tone}
-              icon={campaign.due.tone !== "success"}
-              className={campaign.due.tone === "success" ? "pr-[5px] pl-[3px]" : undefined}
-            >
+            <StatusBadge tone={campaign.due.tone} icon>
               {campaign.due.label}
             </StatusBadge>
           )}

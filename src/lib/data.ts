@@ -62,8 +62,15 @@ export type Campaign = {
   audiences: Audience[]
   qrLink: string
   promoCode: string
-  rejection?: { reason: string }
+  /** Set when an admin sends the campaign back: the note, who wrote it and when (epoch ms). */
+  rejection?: { reason: string; by: string; at: number }
 }
+
+/**
+ * The admin using the prototype, shown as the author of a rejection note. Figma only draws
+ * this person's avatar (top right of the header); the name was given by the designer.
+ */
+export const CURRENT_USER = { name: "Murilo Goncalves", role: "Admin" }
 
 export const CHANNELS = [
   "Addressed Direct Mail",

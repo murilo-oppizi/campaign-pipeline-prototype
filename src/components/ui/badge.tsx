@@ -1,4 +1,4 @@
-import { IconAlertCircle } from "@tabler/icons-react"
+import { IconAlertCircle, IconCircleCheck } from "@tabler/icons-react"
 import type * as React from "react"
 import { useEffect, useRef, useState } from "react"
 
@@ -60,14 +60,15 @@ export function CountBadge({ value, className }: { value: number; className?: st
   )
 }
 
-/** Badge (Default, Solid): the count at the right of a lane header. */
-export function LaneCountBadge({ value }: { value: number }) {
+/** Badge (Default, Solid) unless `className` restyles it: the count on a lane header. */
+export function LaneCountBadge({ value, className }: { value: number; className?: string }) {
   const pop = usePop(value)
   return (
     <span
       className={cn(
         "bg-primary text-primary-foreground inline-flex h-5 shrink-0 items-center justify-center rounded-full px-2 text-xs font-medium",
-        pop && "count-pop"
+        pop && "count-pop",
+        className
       )}
     >
       {value}
@@ -76,14 +77,18 @@ export function LaneCountBadge({ value }: { value: number }) {
 }
 
 const TONES: Record<Tone, string> = {
-  destructive: "bg-destructive-10 text-destructive",
-  warning: "bg-warning-subtle text-warning-solid",
-  success: "bg-success-subtle text-success-solid",
+  destructive: "border-destructive-border bg-destructive-10 text-destructive",
+  warning: "border-warning-border bg-warning-subtle text-warning-solid",
+  success: "border-success-border bg-success-subtle text-success-solid",
 }
 
 /**
  * Subtle status badge on a campaign card ("12d left", "Live", "Rejected").
- * The Figma instances all keep the destructive border, whatever the tone.
+ * Each tone has its own border. The Figma instances keep the destructive border on every tone,
+ * which puts a red edge on green and amber badges; that is not mirrored here.
+ *
+ * With `icon`, the badge leads with an alert circle, or a check circle when the tone is success.
+ * The icon side has 2px less padding, so a badge without an icon must not use those paddings.
  */
 export function StatusBadge({
   tone,
@@ -99,13 +104,18 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "border-destructive-border inline-flex h-5 shrink-0 items-center gap-1 rounded-md border text-xs font-medium whitespace-nowrap",
+        "inline-flex h-5 shrink-0 items-center gap-1 rounded-md border text-xs font-medium whitespace-nowrap",
         icon ? "pr-[5px] pl-[3px]" : "px-[5px]",
         TONES[tone],
         className
       )}
     >
-      {icon && <IconAlertCircle className="size-3" />}
+      {icon &&
+        (tone === "success" ? (
+          <IconCircleCheck className="size-3" />
+        ) : (
+          <IconAlertCircle className="size-3" />
+        ))}
       {children}
     </span>
   )

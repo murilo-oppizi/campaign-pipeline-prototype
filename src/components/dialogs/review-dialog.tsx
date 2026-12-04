@@ -249,10 +249,16 @@ export function ReviewDialog({
                   </span>
                 </div>
                 <ul className="flex flex-col gap-2">
+                  {/*
+                   * Item (Outline, Small). The library fills it with surface/card, which in
+                   * dark mode is darker than the dialog it sits on. The outline-background
+                   * token is white in light mode and a 5% white veil in dark, so the row
+                   * reads as a raised row on any surface, like an outline button.
+                   */}
                   {campaign.audiences.map((audience) => (
                     <li
                       key={audience.name}
-                      className="bg-card flex h-11 items-center justify-between gap-2.5 rounded-md border px-[15px] text-sm font-medium"
+                      className="bg-outline-bg flex h-11 items-center justify-between gap-2.5 rounded-md border px-[15px] text-sm font-medium"
                     >
                       <span className="truncate">
                         {audience.name} · {audience.source}

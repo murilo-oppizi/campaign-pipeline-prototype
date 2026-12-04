@@ -19,6 +19,24 @@ function Monogram() {
   )
 }
 
+/**
+ * The Oppizi AI ring, as on the Route suggestions button of the EDDM waves prototype: a
+ * pink-to-indigo arc that circles `children`, with a soft halo behind it. Both layers are 1px
+ * larger than the button, so the arc shows as a hairline just outside the button's own border.
+ * Pressing the button dims the whole group, so the arc never shows through the button's face.
+ */
+function AiRing({ children }: { children: React.ReactNode }) {
+  const layer =
+    "ai-glow absolute -inset-px rounded-[calc(var(--ds-radius-md)+1px)] [--glow-speed:3.5s]"
+  return (
+    <div className="relative shrink-0 transition-opacity duration-150 has-[button:active]:opacity-60">
+      <span aria-hidden="true" className={`${layer} opacity-50 blur-[3px]`} />
+      <span aria-hidden="true" className={layer} />
+      {children}
+    </div>
+  )
+}
+
 export function Header({
   theme,
   onToggleTheme,
@@ -49,14 +67,18 @@ export function Header({
         />
       </div>
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => toast("Ask AI Assistant", "The assistant is outside this prototype.")}
-          className="ai-border focus-ring text-foreground inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-md px-[11px] text-sm font-medium whitespace-nowrap shadow-xs transition-colors select-none active:opacity-60"
-        >
-          <IconSparkles2 className="size-4" />
-          Ask AI Assistant
-        </button>
+        <AiRing>
+          {/* The fill is the opaque card colour: the outline token is see-through in dark mode
+              and would let the ring show through the button. */}
+          <button
+            type="button"
+            onClick={() => toast("Ask AI Assistant", "The assistant is outside this prototype.")}
+            className="focus-ring bg-card text-foreground inset-ring-border hover:bg-accent relative inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-md px-3 text-sm font-medium whitespace-nowrap shadow-xs inset-ring transition-colors select-none"
+          >
+            <IconSparkles2 className="size-4" />
+            Ask AI Assistant
+          </button>
+        </AiRing>
         <Button
           variant="ghost"
           size="icon-sm"
