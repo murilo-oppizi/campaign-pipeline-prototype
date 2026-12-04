@@ -197,7 +197,7 @@ export const Board = forwardRef<
               <div
                 key={lane.id}
                 role="group"
-                aria-label={`${lane.title} ${lane.description}`}
+                aria-label={lane.title}
                 className="flex shrink-0 flex-col gap-4"
               >
                 <LaneHeader lane={lane} />

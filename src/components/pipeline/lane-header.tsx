@@ -2,15 +2,15 @@ import { LaneCountBadge } from "@/components/ui/badge"
 import type { LaneId } from "@/lib/data"
 import { cn } from "@/lib/utils"
 
-export type LaneHeaderLane = { id: LaneId; title: string; description: string; count: number }
+export type LaneHeaderLane = { id: LaneId; title: string; count: number }
 
 /**
  * Fill, hairline and text of each lane's bar, and of the count pill inside it.
  *
- * - Campaign Setup ("with your teams", called Preparation in Figma) is neutral: the subtle
+ * - Campaign Setup (called Preparation in Figma) is neutral: the subtle
  *   fill with a darker hairline, the Preparation treatment of option N5 in the "Group header colours, neutral alternatives" frame
  *   (https://www.figma.com/design/GhaqbZn3ZwyVpk81ku6IBp/White-label?node-id=2692-158254).
- * - Logistics ("with Oppizi") is the same bar in the brand's subtle tokens. This is not in
+ * - Logistics is the same bar in the brand's subtle tokens. This is not in
  *   Figma. It was tried once and dropped, because the Admin approval column next to it was
  *   tinted with the same tokens; that column is plain now, so the two no longer blend.
  *
@@ -28,7 +28,7 @@ const LANES: Record<LaneId, { bar: string; pill: string }> = {
 }
 
 /**
- * The bar above a lane's columns: "Campaign Setup with your teams 10".
+ * The bar above a lane's columns: "Campaign Setup 10".
  *
  * It differs from the pipeline frames on purpose. There it is a white card 52px tall with the
  * count at the far right, which reads as one more card to click. Here it is:
@@ -47,8 +47,7 @@ export function LaneHeader({ lane }: { lane: LaneHeaderLane }) {
   return (
     <div className={cn("flex h-9 items-center rounded-lg border px-[15px]", style.bar)}>
       <div className="sticky left-4 flex w-[280px] max-w-full shrink-0 items-center gap-2 text-sm whitespace-nowrap">
-        <span className="font-medium">{lane.title}</span>
-        <span className="truncate">{lane.description}</span>
+        <span className="truncate font-medium">{lane.title}</span>
         <LaneCountBadge value={lane.count} className={cn("inset-ring", style.pill)} />
       </div>
     </div>

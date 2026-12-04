@@ -34,9 +34,11 @@ export const STAGES: Stage[] = [
 
 export const ALL_STAGE_IDS = STAGES.map((stage) => stage.id)
 
-export const LANES: { id: LaneId; title: string; description: string }[] = [
-  { id: "preparation", title: "Campaign Setup", description: "with your teams" },
-  { id: "logistics", title: "Logistics", description: "with Oppizi" },
+// Figma follows each title with who the lane is with ("with your teams", "with Oppizi").
+// Those were removed for now: the titles stand on their own.
+export const LANES: { id: LaneId; title: string }[] = [
+  { id: "preparation", title: "Campaign Setup" },
+  { id: "logistics", title: "Logistics" },
 ]
 
 export type Tone = "warning" | "destructive" | "success"
