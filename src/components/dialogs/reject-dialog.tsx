@@ -2,6 +2,7 @@ import { IconX } from "@tabler/icons-react"
 import { useEffect, useRef, useState } from "react"
 
 import userAvatar from "@/assets/user-avatar.png"
+import { cardOf } from "@/components/pipeline/card-rest"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
@@ -33,7 +34,11 @@ export function RejectDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent initialFocus={field} className="w-[480px] p-[23px]">
+      <DialogContent
+        initialFocus={field}
+        restFocus={() => cardOf(campaign.id)}
+        className="w-[480px] p-[23px]"
+      >
         <div className="flex flex-col gap-1.5 pr-8">
           <DialogTitle className="text-lg leading-7 font-medium">Reject campaign</DialogTitle>
           <DialogDescription className="text-muted-foreground text-sm">
@@ -126,7 +131,7 @@ export function ReasonDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[480px] p-[23px]">
+      <DialogContent className="w-[480px] p-[23px]" restFocus={() => cardOf(campaign.id)}>
         <div className="flex flex-col gap-1.5 pr-8">
           <DialogTitle className="text-lg leading-7 font-medium">Reason for rejection</DialogTitle>
           <DialogDescription className="text-muted-foreground text-sm">

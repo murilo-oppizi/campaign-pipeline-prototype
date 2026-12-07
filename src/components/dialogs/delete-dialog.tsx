@@ -1,6 +1,7 @@
 import { IconAlertCircle, IconTrash } from "@tabler/icons-react"
 import { useRef } from "react"
 
+import { cardOf } from "@/components/pipeline/card-rest"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import type { Campaign } from "@/lib/data"
@@ -35,6 +36,7 @@ export function DeleteDialog({
         role="alertdialog"
         showClose={false}
         initialFocus={cancel}
+        restFocus={() => cardOf(campaign.id)}
         className="w-[420px] p-[23px]"
       >
         <div className="flex items-start gap-4">

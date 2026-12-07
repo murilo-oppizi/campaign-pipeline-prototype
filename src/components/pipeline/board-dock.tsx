@@ -155,9 +155,13 @@ export function BoardDock({ canvas }: { canvas: RefObject<HTMLDivElement | null>
     <div aria-hidden="true" className="pointer-events-none sticky bottom-0 z-20 h-0 select-none">
       <div className="absolute inset-x-0 bottom-0">
         {/* Cards fade into the board's grey before they reach the rail, as they do at the
-            board's left and right edges. Fade and strip are 32px together, the board's bottom
-            padding while there is a dock. */}
-        <div className="from-muted h-3 bg-linear-to-t to-transparent" />
+            board's left and right edges: over 6px, and they are gone 6px before the rail.
+            Fade and strip are 26px together, the board's bottom padding while there is a
+            dock, so at rest the last card ends where the fade starts, 12px above the rail:
+            the distance the cards keep from the board's left edge. The fade was 12px, which
+            left 18px there. Keeping 12px of fade and running it right down to the rail was
+            tried: a line of text then stays readable until it touches the rail. */}
+        <div className="from-muted h-1.5 bg-linear-to-t to-transparent" />
         {/* The press area is 24px tall: the 20px strip, and the last 4px of the fade above it. */}
         <div onPointerDown={pan("rail", rail)} className="pointer-events-auto -mt-1 touch-none pt-1">
           <div className="bg-muted px-3 py-1.5">
@@ -177,13 +181,15 @@ export function BoardDock({ canvas }: { canvas: RefObject<HTMLDivElement | null>
         </div>
 
         {/* 114 by 52 with its hairline. From the card's edge inwards, on every side: 3px, the
-            frame's 2px line, then 2px to the bars. */}
+            frame's 2px line, then 2px to the bars. It stands 12px above the rail and 12px from
+            the board's right edge, and at rest its bottom edge is level with the bottom of
+            the last card of the tallest column. */}
         {/* The whole card takes the press, its padding included: with this much room round
             the frame, a press just beside it would otherwise do nothing. */}
         <div
           onPointerDown={pan("map", map)}
           className={cn(
-            "bg-popover pointer-events-auto absolute right-3 bottom-7 touch-none rounded-md border px-1.5 py-[7px] shadow-md",
+            "bg-popover pointer-events-auto absolute right-3 bottom-6.5 touch-none rounded-md border px-1.5 py-[7px] shadow-md",
             dragging === "map" ? "cursor-grabbing" : "cursor-grab"
           )}
         >

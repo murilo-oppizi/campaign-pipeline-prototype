@@ -1,12 +1,14 @@
-import { IconEyeOff, IconInbox } from "@tabler/icons-react"
+import { IconEyeOff, IconInbox, IconInfoCircle } from "@tabler/icons-react"
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react"
 
 import { BoardDock } from "@/components/pipeline/board-dock"
 import { CampaignCard, type CardAction } from "@/components/pipeline/campaign-card"
+import { useDragPan } from "@/components/pipeline/drag-pan"
+import { useHeadersStay } from "@/components/pipeline/headers-stay"
 import { LaneHeader } from "@/components/pipeline/lane-header"
 import { CountPill, NEUTRAL_COUNT } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { InfoTip, Tooltip } from "@/components/ui/tooltip"
+import { Tooltip, TooltipBoundary } from "@/components/ui/tooltip"
 import { LANES, STAGES, type Campaign, type Stage, type StageId } from "@/lib/data"
 import { cn } from "@/lib/utils"
 
@@ -93,11 +95,21 @@ function Column({
      * deep with the board. Without it each column is 24px narrower and the cards start 16px
      * higher.
      *
-     * The title row keeps 12px on each side, so the title lines up with the text inside the
-     * cards and with the lane's title above. The count follows the title in the same white
-     * pill as on the lane's bar, which leaves the right end for the column's actions. There is one for now:
-     * hide the column. Its button is the size of the cards' three-dots button and sits
-     * exactly above them.
+     * The title row is as wide as the cards, with 4px of padding on each side: the title
+     * starts 4px inside the cards' left edge and the button at the other end stops 4px inside
+     * their right edge. The row used to keep 12px on each side, which put the title on the
+     * line of the text inside the cards and of the lane's title; with no box around the
+     * column, that read as padding left over from the white card. 0 and 2px were tried on
+     * the way; at 4px the focus rings of the title and of the button stay inside the cards'
+     * width.
+     *
+     * The count follows the title in the same white pill as on the lane's bar, which leaves
+     * the right end for a group of two buttons the size of the cards' three-dots button: an
+     * info icon that explains the stage, then an eye-off that hides the column. The group
+     * stops 4px inside the cards' right edge, so the eye-off is 8px to the right of the
+     * cards' three dots (it sat exactly above them while the row had 12px of padding). With
+     * the icon itself on the cards' edge, the eye-off was 14px from the next column's title,
+     * so the button, not the icon, takes the 4px.
      */
     <section
       data-stage={stage.id}
@@ -113,7 +125,7 @@ function Column({
             : arriving === "rise"
               ? "column-in"
               : undefined,
-        "flex w-[268px] shrink-0 flex-col gap-2"
+        "group/column flex w-[264px] shrink-0 flex-col gap-2"
       )}
       // Its own animation only: the cards and the count inside have animations too.
       onAnimationEnd={(event) => {
@@ -121,51 +133,91 @@ function Column({
       }}
     >
       {/* The title row and the cards keep their own width, so they are clipped, not
-          squeezed, while the column closes or opens. */}
-      <header className="flex h-5 w-[268px] items-center gap-2 px-3">
-        {/* Not in Figma: the dotted line under the title, whose tooltip says what the stage
-            is. It opens below the title, starting 12px before it so that its text lines up
-            with the title's: the placement the first version of these tooltips had, moved
-            those 12px to the left when the cards became narrower. It lies over the top of the
-            first card, its menu button included.
+          squeezed, while the column closes or opens.
 
-            The pointer passes through it. Cards open on a click, so a tooltip that stayed open
-            under the pointer would sit on the first card and take its clicks and its menu's.
-
-            The other placements were tried and measured on all eight columns: centred above or
-            below the title it hangs out of the board for the leftmost column and covers the
-            lane's title or the menu button of the column before; to the right it runs over
-            the next column's title beside the two longest titles unless it is made narrower
-            than the library's 240px. */}
+          The row stays in view while the page scrolls down the board (board-stay, see
+          index.css), under its lane's bar. */}
+      <header className="board-stay board-stay-title flex h-5 w-[264px] items-center gap-2 px-1">
         {/* The count is the white pill of the Campaign Setup bar, 8px after the title. */}
         <div className="flex min-w-0 items-center gap-2">
-          <h3 className="text-foreground flex min-w-0 text-sm font-medium">
-            <InfoTip
-              label={stage.label}
-              content={stage.description}
-              side="bottom"
-              align="start"
-              hoverable={false}
-            />
-          </h3>
+          <h3 className="text-foreground min-w-0 truncate text-sm font-medium">{stage.label}</h3>
           <CountPill value={campaigns.length} className={NEUTRAL_COUNT} />
         </div>
-        {/* Hiding a column switches its stage off in "Pipeline stages" above the board, which
-            is also where it is switched back on. The button is 24px in a 20px row, so it
-            reaches 2px above and below the row without making it taller. */}
-        <Tooltip content="Hide column">
-          <Button
-            variant="ghost"
-            size="icon-2xs"
-            aria-label={`Hide the ${stage.label} column`}
-            onClick={() => onHide(stage.id)}
-            className="text-muted-foreground hover:text-foreground -my-0.5 ml-auto"
+        {/* The column's two buttons, not in Figma. The info icon says what the stage is; the
+            eye-off hides the column, which switches its stage off in "Pipeline stages" above
+            the board, where it is also switched back on. They are 24px in a 20px row, so they
+            reach 2px above and below the row without making it taller.
+
+            The explanation used to be on the title, under a dotted line. It moved here so
+            that the things to hover in this row are in one place. The dotted line marks a
+            link in the White-label file, so the board no longer gives it a second meaning:
+            the lanes have an info icon too, after their count.
+
+            The group shows only while the pointer is on its column or the keyboard is on one
+            of its buttons. Always shown, the eye-off was 27px from the next column's title
+            and the info icon 51px, both nearer to it than to their own title and count (79px
+            to 154px for the info icon), so they read as the next column's. Beside the title
+            was tried for the eye-off: next to the count it reads as a state ("7 hidden"), not
+            as a button. The group's place is kept while it is hidden, so nothing moves when it
+            appears, and where there is no pointer to hover with (a touch screen) it is always
+            shown. The price: at rest nothing says that the stage names are explained.
+
+            Neither button draws a square behind itself under the pointer; its icon goes
+            from grey to the full text colour and that is all. The library's square is its
+            accent grey, which in light mode is the board's own grey, so it never showed
+            there, and in dark mode it did. It is off in both so that the two modes, and the
+            lanes' info icons, behave alike.
+
+            Both tooltips open below their button and lie over the top of the first card, its
+            three dots included; the pointer passes through them, and they close as soon as
+            it leaves the button. The explanation ends on the cards' right edge. "Hide
+            column" is centred under the eye, as every other name on the page is centred on
+            its button ("More actions"). Centred, it runs 19px onto the top of the next
+            column's first card; on the board's last column it slides in to stay inside the
+            board, and its arrow stays under the eye. It ended on the cards' right edge at
+            first, which kept it off the next column but put it off-centre from its icon.
+            Above the button it lay on the lane's bar and, on a lane's last column, ran onto
+            the next lane's title.
+
+            Pressing the info icon does nothing, so the pointer stays an arrow over it. Screen
+            readers do not read tooltips, so the explanation is also the button's name. */}
+        <div
+          className={cn(
+            "-my-0.5 ml-auto flex shrink-0 items-center opacity-0 transition-opacity duration-150",
+            "group-hover/column:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100"
+          )}
+        >
+          <Tooltip
+            content={stage.description}
+            term={stage.label}
+            side="bottom"
+            align="end"
+            alignOffset={-28}
+            closeOnClick={false}
           >
-            <IconEyeOff />
-          </Button>
-        </Tooltip>
+            <Button
+              variant="ghost"
+              size="icon-2xs"
+              aria-label={`${stage.label}. ${stage.description}`}
+              className="text-muted-foreground hover:text-foreground cursor-default hover:bg-transparent"
+            >
+              <IconInfoCircle />
+            </Button>
+          </Tooltip>
+          <Tooltip content="Hide column" side="bottom">
+            <Button
+              variant="ghost"
+              size="icon-2xs"
+              aria-label={`Hide the ${stage.label} column`}
+              onClick={() => onHide(stage.id)}
+              className="text-muted-foreground hover:text-foreground hover:bg-transparent"
+            >
+              <IconEyeOff />
+            </Button>
+          </Tooltip>
+        </div>
       </header>
-      <div className="flex w-[268px] flex-col gap-2">
+      <div className="flex w-[264px] flex-col gap-2">
         {campaigns.length === 0 ? (
           stage.id === "admin-approval" && !filtered ? (
             <EmptyColumn
@@ -205,8 +257,8 @@ function Column({
 /** How long a hidden column takes to close: the animation of `.column-out`. */
 const CLOSE_MS = 350
 
-/** A column's width, the `w-[268px]` of its classes. */
-const COLUMN_WIDTH = 268
+/** A column's width, the `w-[264px]` of its classes. */
+const COLUMN_WIDTH = 264
 
 export type BoardHandle = {
   /** Brings a campaign's card into view, scrolling the canvas and the page. */
@@ -220,9 +272,10 @@ export type BoardHandle = {
 
 /**
  * The kanban canvas: two lanes (Campaign Setup, Logistics), each a header over its columns.
- * The canvas scrolls sideways. There is no drag to pan on the canvas itself. A soft fade at
- * either edge shows when there is more to scroll to on that side, and a scrollbar and a small
- * map stay at the bottom of the visible part of the board for mouse users (see BoardDock).
+ * The canvas scrolls sideways. A mouse can also drag it sideways from anywhere on it, cards
+ * included, without the pointer or the clicks changing (see useDragPan). A soft fade at either
+ * edge shows when there is more to scroll to on that side, and a scrollbar and a small map
+ * stay at the bottom of the visible part of the board for mouse users (see BoardDock).
  */
 export const Board = forwardRef<
   BoardHandle,
@@ -252,6 +305,11 @@ export const Board = forwardRef<
   ref
 ) {
   const canvas = useRef<HTMLDivElement>(null)
+  useDragPan(canvas)
+  // The board's own box, for the tooltips inside it to stay within (see TooltipBoundary).
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  // The lane bars and the column titles stay in view while the page scrolls down the board.
+  useHeadersStay(box)
 
   useImperativeHandle(ref, () => ({
     reveal(campaignId) {
@@ -355,59 +413,69 @@ export const Board = forwardRef<
     // board scrolls inside it. It clips without becoming a scrolling box of its own
     // (overflow-clip, not overflow-hidden), so the dock inside it can stick to the bottom of
     // the page's scrolling area.
-    <div className="bg-muted relative scroll-mt-4 overflow-clip rounded-xl">
-      <div
-        ref={canvas}
-        // With a dock, 20px more at the bottom: resting at the board's bottom edge, its rail
-        // and the fade above it then lie under the last cards, not over them.
-        className={cn("no-scrollbar overflow-x-auto p-3", (more.left || more.right) && "pb-8")}
-      >
-        {lanes.length === 0 ? (
-          <div className="bg-card rounded-xl border shadow-xs">
-            <EmptyColumn
-              heading="No stages selected"
-              description="Choose at least one pipeline stage to see its campaigns."
-            />
-          </div>
-        ) : (
-          <div className="flex w-max items-start gap-4">
-            {lanes.map((lane) => (
-              <div
-                key={lane.id}
-                role="group"
-                aria-label={lane.title}
-                className="flex shrink-0 flex-col gap-3"
-              >
-                <LaneHeader lane={lane} />
-                {/* Cards are 8px apart, columns 12px and lanes 16px, so each level reads as
-                    wider than the one inside it now that columns have no card around them.
-                    (The Figma frames space the first lane's columns by 12px and Logistics by
-                    20px.) */}
-                <div className="flex items-start gap-3">
-                  {lane.columns.map((column) => (
-                    <Column
-                      key={column.stage.id}
-                      stage={column.stage}
-                      campaigns={column.campaigns}
-                      filtered={filtered}
-                      arrivedId={arrivedId}
-                      onAction={onAction}
-                      onEdit={onEdit}
-                      onDelete={onDelete}
-                      onHide={onHideStage}
-                      closing={column.closing}
-                      appear={onScreen ? "open" : "rise"}
-                    />
-                  ))}
+    //
+    // Every tooltip inside the board stays within the board's edges: scrolled sideways, a
+    // column can be half out of the board, and the explanation of its stage then hung up to
+    // 158px out of the board, over the page beside it.
+    <div
+      ref={setBox}
+      className="board-view bg-muted relative scroll-mt-4 overflow-clip rounded-xl"
+    >
+      <TooltipBoundary element={box}>
+        <div
+          ref={canvas}
+          // With a dock, 14px more at the bottom, 26px: the dock's own height. Resting at the
+          // board's bottom edge, its fade then starts where the last cards end, and its rail
+          // lies 12px under them: as far as the cards are from the board's left edge.
+          className={cn("no-scrollbar overflow-x-auto p-3", (more.left || more.right) && "pb-6.5")}
+        >
+          {lanes.length === 0 ? (
+            <div className="board-card rounded-xl border shadow-xs">
+              <EmptyColumn
+                heading="No stages selected"
+                description="Choose at least one pipeline stage to see its campaigns."
+              />
+            </div>
+          ) : (
+            <div className="flex w-max items-start gap-4">
+              {lanes.map((lane) => (
+                <div
+                  key={lane.id}
+                  role="group"
+                  aria-label={lane.title}
+                  className="flex shrink-0 flex-col gap-3"
+                >
+                  <LaneHeader lane={lane} />
+                  {/* Cards are 8px apart, columns 12px and lanes 16px, so each level reads as
+                      wider than the one inside it now that columns have no card around them.
+                      (The Figma frames space the first lane's columns by 12px and Logistics by
+                      20px.) */}
+                  <div className="flex items-start gap-3">
+                    {lane.columns.map((column) => (
+                      <Column
+                        key={column.stage.id}
+                        stage={column.stage}
+                        campaigns={column.campaigns}
+                        filtered={filtered}
+                        arrivedId={arrivedId}
+                        onAction={onAction}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
+                        onHide={onHideStage}
+                        closing={column.closing}
+                        appear={onScreen ? "open" : "rise"}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-      <EdgeFade side="left" show={more.left} />
-      <EdgeFade side="right" show={more.right} />
-      <BoardDock canvas={canvas} />
+              ))}
+            </div>
+          )}
+        </div>
+        <EdgeFade side="left" show={more.left} />
+        <EdgeFade side="right" show={more.right} />
+        <BoardDock canvas={canvas} />
+      </TooltipBoundary>
     </div>
   )
 })
@@ -415,14 +483,15 @@ export const Board = forwardRef<
 /**
  * A soft fade of the board into its own background at one edge, shown while there is more to
  * scroll to on that side. It is 16px wide so it ends before the pinned lane label, which sits
- * 24px from the edge, and it lets clicks through.
+ * 24px from the edge, and it lets clicks through. It lies over the lane bars and the column
+ * titles too (z-10, their own level, and later in the page).
  */
 function EdgeFade({ side, show }: { side: "left" | "right"; show: boolean }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "from-muted pointer-events-none absolute inset-y-0 w-4 to-transparent transition-opacity duration-200",
+        "from-muted pointer-events-none absolute inset-y-0 z-10 w-4 to-transparent transition-opacity duration-200",
         side === "left" ? "left-0 bg-linear-to-r" : "right-0 bg-linear-to-l",
         show ? "opacity-100" : "opacity-0"
       )}

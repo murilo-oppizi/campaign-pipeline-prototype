@@ -1,5 +1,6 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 import type * as React from "react"
+import { createContext, useContext } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -15,6 +16,47 @@ export function TooltipProvider({ children }: { children: React.ReactNode }) {
       {children}
     </TooltipPrimitive.Provider>
   )
+}
+
+/**
+ * Focus that is handed to an element opens no tooltip; focus the person moves there does.
+ *
+ * When a dialog closes, focus goes back to the page behind it: to the campaign's card, or to
+ * the button that opened the dialog. The person did not go there, they were there already, and
+ * a tooltip opening by itself beside the dialog they have just closed reads as something new
+ * asking to be read. Tab and the pointer open the same tooltip as before.
+ *
+ * The dialog calls this as it closes. It holds for the browser's current turn, and focus is
+ * moved before that turn ends.
+ */
+let mutedOnFocus = false
+export function muteTooltipsOnFocus() {
+  mutedOnFocus = true
+  setTimeout(() => (mutedOnFocus = false), 0)
+}
+export function tooltipsMutedOnFocus() {
+  return mutedOnFocus
+}
+
+const BoundaryContext = createContext<Element | null>(null)
+
+/**
+ * Keeps the tooltips of everything inside it within the edges of one element, as well as
+ * within the window. A tooltip is drawn in a portal on top of the page, so by itself it only
+ * knows the window's edges: the tooltip of something near the edge of a scrolling area, such
+ * as a half scrolled-out column of the board, would hang out of that area and lie on whatever
+ * is beside it. Inside a boundary it slides along its element instead, and its arrow stays on
+ * the element.
+ */
+export function TooltipBoundary({
+  element,
+  children,
+}: {
+  /** The element whose edges the tooltips stay inside. Null until it is on the page. */
+  element: Element | null
+  children: React.ReactNode
+}) {
+  return <BoundaryContext.Provider value={element}>{children}</BoundaryContext.Provider>
 }
 
 /**
@@ -37,9 +79,16 @@ export function TooltipProvider({ children }: { children: React.ReactNode }) {
  *
  * Library rules: keep `content` under 140 characters, never put anything clickable in it, and
  * never attach it to a disabled control (pass `disabled` to switch it off instead).
+ *
+ * `term` is an addition to the library, whose tooltip is one style of text. An explanation
+ * opened from an info icon that stands apart from the word it explains (a column's icon is
+ * at the other end of the title row) reads as a loose sentence: nothing in it says what it is
+ * about. With `term` the tooltip starts with that word in medium weight and a colon, as an
+ * entry in a glossary does: "Draft: The team is still building the campaign."
  */
 export function Tooltip({
   content,
+  term,
   side = "top",
   align = "center",
   alignOffset = 0,
@@ -47,9 +96,13 @@ export function Tooltip({
   hoverable = false,
   disabled = false,
   closeOnClick = true,
+  open,
+  onOpenChange,
   children,
 }: {
   content: React.ReactNode
+  /** The word the tooltip explains. It leads the text, in medium weight, before a colon. */
+  term?: string
   side?: Side
   align?: "start" | "center" | "end"
   /** Moves the tooltip along the edge it is aligned to, in pixels. */
@@ -62,11 +115,32 @@ export function Tooltip({
   disabled?: boolean
   /** Whether pressing the element closes the tooltip. Off for explained words, which do nothing else. */
   closeOnClick?: boolean
+  /**
+   * Opens and closes the tooltip from outside, on top of its own hover and focus. For an
+   * element that cannot take the focus itself and stands for one that can: a card's name,
+   * inside the button that is the whole card.
+   */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   /** The element the tooltip belongs to. It must pass its props and ref on to a DOM element. */
   children: React.ReactElement
 }) {
+  const boundary = useContext(BoundaryContext)
+
   return (
-    <TooltipPrimitive.Root disabled={disabled} disableHoverablePopup={!hoverable}>
+    <TooltipPrimitive.Root
+      disabled={disabled}
+      disableHoverablePopup={!hoverable}
+      open={open}
+      onOpenChange={(next, details) => {
+        // Focus handed back by a dialog that closed: see muteTooltipsOnFocus.
+        if (next && mutedOnFocus && details.reason === "trigger-focus") {
+          details.cancel()
+          return
+        }
+        onOpenChange?.(next)
+      }}
+    >
       <TooltipPrimitive.Trigger render={children} closeOnClick={closeOnClick} />
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Positioner
@@ -75,6 +149,11 @@ export function Tooltip({
           alignOffset={alignOffset}
           anchor={anchor}
           sideOffset={8}
+          collisionBoundary={boundary ?? "clipping-ancestors"}
+          // Inside a boundary the tooltip slides just far enough to fit. Left to itself it
+          // first swaps the edge it is aligned to, which moves a short tooltip much further
+          // than it needs to go: "Hide column" jumped 62px, onto the next column's first card.
+          collisionAvoidance={boundary ? { side: "flip", align: "shift" } : undefined}
           collisionPadding={8}
           className={cn("z-[70]", !hoverable && "pointer-events-none")}
         >
@@ -100,94 +179,11 @@ export function Tooltip({
                 "data-[side=right]:-left-1 data-[side=right]:rounded-bl-[2px]"
               )}
             />
+            {term ? <span className="font-medium">{term}: </span> : null}
             {content}
           </TooltipPrimitive.Popup>
         </TooltipPrimitive.Positioner>
       </TooltipPrimitive.Portal>
     </TooltipPrimitive.Root>
-  )
-}
-
-/**
- * A word with a dotted line under it, which opens a tooltip that explains the word: a column
- * or a lane title.
- *
- * The line is the dotted underline the White-label file already uses on the names in the
- * activity log
- * (https://www.figma.com/design/GhaqbZn3ZwyVpk81ku6IBp/White-label?node-id=2119-116040),
- * where it marks a link. Using it here for an explanation is a trial; Carbon, PatternFly and
- * Polaris mark a term that has an explanation the same way. One line should not end up
- * meaning both.
- *
- * The word is a button, so the keyboard reaches it and focus opens the tooltip. Pressing it
- * does nothing, and the pointer stays an arrow over it. Screen readers do not read tooltips,
- * so the explanation is also the button's name.
- *
- * The arrow always points at the middle of the word. With `align="start"` above or below the
- * word, the tooltip starts 12px before the word, which is the tooltip's own padding, so its
- * text starts exactly under the word's first letter. Under a short word the arrow is then
- * near the tooltip's left corner, not in the middle of its side as in the library's four
- * variants.
- *
- * The explanation is a sentence, so by default it stays open while the pointer is on it, as
- * the library asks. That only works where the tooltip covers no other control: pick a `side`
- * and an `align` where it does not, or pass `hoverable={false}` where it cannot avoid one,
- * and the pointer then passes through it.
- */
-export function InfoTip({
-  label,
-  content,
-  side = "top",
-  align,
-  anchor,
-  hoverable = true,
-  className,
-}: {
-  /** The visible text, such as a column title. */
-  label: string
-  /** The explanation: one or two plain sentences, under 140 characters. */
-  content: string
-  side?: Side
-  align?: "start" | "center" | "end"
-  /** Places the tooltip against this element instead of the word. */
-  anchor?: React.RefObject<Element | null>
-  /** Keeps the tooltip open while the pointer is on it. */
-  hoverable?: boolean
-  className?: string
-}) {
-  // The tooltip has 12px of padding before its text. Starting it 12px before the word puts
-  // the two texts on one vertical line.
-  const flush = align === "start" && (side === "top" || side === "bottom")
-
-  return (
-    <Tooltip
-      content={content}
-      side={side}
-      align={align}
-      alignOffset={flush ? -12 : 0}
-      anchor={anchor}
-      hoverable={hoverable}
-      closeOnClick={false}
-    >
-      <button
-        type="button"
-        aria-label={`${label}. ${content}`}
-        className={cn(
-          "focus-ring block max-w-full min-w-0 cursor-default rounded-sm text-left",
-          className
-        )}
-      >
-        {/* The dotted underline of the White-label file, as on the names in its activity log:
-            dotted, 3px under the text, the font's own thickness, the text's own colour.
-
-            It is on its own square-cornered element. The button's corners are rounded for the
-            focus ring, and an element that both has rounded corners and cuts off overflowing
-            text (`truncate`) also cuts off whatever is in its corners, which is exactly where
-            the first and the last dots of the line are. */}
-        <span className="block truncate underline decoration-dotted decoration-from-font underline-offset-[3px]">
-          {label}
-        </span>
-      </button>
-    </Tooltip>
   )
 }

@@ -447,6 +447,7 @@ export default function App() {
       />
 
       <SubmittedDialog
+        campaignId={openId}
         open={submittedOpen}
         onOpenChange={(open) => {
           if (!open) closeSubmitted()

@@ -2,12 +2,16 @@ import { IconCheck, IconClock, IconEdit, IconLink, IconX } from "@tabler/icons-r
 import { useEffect, useState } from "react"
 
 import { RejectionNote } from "@/components/dialogs/reject-dialog"
+import { cardOf } from "@/components/pipeline/card-rest"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import {
+  channelFacts,
   formatMoney,
   formatNumber,
+  placeName,
   STAGES,
+  whereLabel,
   type Campaign,
   type StageId,
 } from "@/lib/data"
@@ -87,7 +91,8 @@ function ApprovalStatus({ campaign }: { campaign: Campaign }) {
       <div className="flex items-start gap-2">
         <h3 className="text-sm font-medium">Approval status</h3>
         {/* Rejected is red and only the word, the same tone as the Rejected badge on the
-            card: destructive at 10% behind destructive text. It has no icon; the clock of the
+            card: destructive text on the solid destructive-subtle fill (see TONES in
+            ui/badge.tsx for why not destructive at 10%). It has no icon; the clock of the
             other statuses means "waiting", which a rejected campaign is not. */}
         <span
           className={cn(
@@ -95,7 +100,7 @@ function ApprovalStatus({ campaign }: { campaign: Campaign }) {
             live
               ? "bg-success-subtle text-success-solid"
               : rejected
-                ? "bg-destructive-10 text-destructive"
+                ? "bg-destructive-subtle text-destructive"
                 : "bg-warning-subtle text-warning-solid"
           )}
         >
@@ -192,10 +197,27 @@ export function ReviewDialog({
 
   const needsDecision = campaign.stage === "admin-approval"
   const recipients = campaign.audiences.reduce((sum, audience) => sum + audience.recipients, 0)
+  // Targeting follows the channel, in the words the card uses. Addressed Direct Mail lists its
+  // audiences, as in Figma. The other channels have no audiences: they list the places the card
+  // counts (ZIP codes, cities, retailers) in the same rows. Those are placeholders, not in Figma.
+  const facts = channelFacts(campaign.channel)
+  const hasAudiences = campaign.audiences.length > 0
+  const targets = hasAudiences
+    ? campaign.audiences.map((audience) => ({
+        name: `${audience.name} · ${audience.source}`,
+        amount: `${formatNumber(audience.recipients)} recipients`,
+      }))
+    : campaign.places.map((place) => ({
+        name: placeName(place),
+        amount: `${formatNumber(place.quantity)} ${facts.unit}`,
+      }))
+  const targetsSummary = hasAudiences
+    ? `${campaign.audiences.length} audiences · ${formatNumber(recipients)} recipients`
+    : `${whereLabel(campaign)} · ${formatNumber(campaign.volume)} ${facts.unit}`
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[1032px] p-[23px]">
+      <DialogContent className="w-[1032px] p-[23px]" restFocus={() => cardOf(campaign.id)}>
         <DialogTitle className="pr-10 text-lg leading-7 font-medium">{campaign.name}</DialogTitle>
 
         <div className="quiet-scrollbar -mx-[23px] flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[23px]">
@@ -242,7 +264,7 @@ export function ReviewDialog({
                   </Detail>
                   <Detail label="Channel">{campaign.channel}</Detail>
                   <Detail label="Volume">{formatNumber(campaign.volume)}</Detail>
-                  <Detail label="Launch date">
+                  <Detail label={facts.dateLabel}>
                     <span className="flex h-6 items-center gap-1.5">
                       {campaign.launchDate}
                       {needsDecision && (
@@ -267,7 +289,7 @@ export function ReviewDialog({
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-medium">Targeting</h3>
                   <span className="text-muted-foreground text-xs font-medium">
-                    {campaign.audiences.length} audiences · {formatNumber(recipients)} recipients
+                    {targetsSummary}
                   </span>
                 </div>
                 <ul className="flex flex-col gap-2">
@@ -277,15 +299,13 @@ export function ReviewDialog({
                    * token is white in light mode and a 5% white veil in dark, so the row
                    * reads as a raised row on any surface, like an outline button.
                    */}
-                  {campaign.audiences.map((audience) => (
+                  {targets.map((target) => (
                     <li
-                      key={audience.name}
+                      key={target.name}
                       className="bg-outline-bg flex h-11 items-center justify-between gap-2.5 rounded-md border px-[15px] text-sm font-medium"
                     >
-                      <span className="truncate">
-                        {audience.name} · {audience.source}
-                      </span>
-                      <span className="shrink-0">{formatNumber(audience.recipients)} recipients</span>
+                      <span className="truncate">{target.name}</span>
+                      <span className="shrink-0">{target.amount}</span>
                     </li>
                   ))}
                 </ul>

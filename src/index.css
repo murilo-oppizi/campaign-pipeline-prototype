@@ -30,6 +30,7 @@
   --color-secondary-foreground: var(--ds-action-secondary-foreground);
   --color-destructive: var(--ds-action-destructive);
   --color-destructive-border: var(--ds-action-destructive-border);
+  --color-destructive-subtle: var(--ds-action-destructive-subtle);
   --color-destructive-10: var(--ds-alpha-destructive-10);
   --color-destructive-20: var(--ds-alpha-destructive-20);
 
@@ -207,6 +208,40 @@
 }
 
 /*
+ * While the board is being dragged sideways (drag-pan.ts): the closed hand whatever is under
+ * the pointer, and no text selected on the way. At rest the board changes no pointer.
+ */
+[data-dragging],
+[data-dragging] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/*
+ * The fill of an outlined thing that sits on the board: a campaign card, the "No stages
+ * selected" card. It is interaction/outline-background, the fill of the library's outlined
+ * controls (the outline button, the inputs, a stage that is switched off): white in light mode,
+ * 5% white over whatever is behind it in dark mode.
+ *
+ * In light mode nothing changes, surface/card is white too. In dark mode surface/card is the
+ * colour of the page behind the board, which is darker than the board, so the cards read as
+ * holes cut in it. With this fill they are one step lighter than the board, as they are in
+ * light mode.
+ *
+ * The token is laid over the board's own grey, not used alone, so that the card stays opaque:
+ * the breathing border of a card waiting for approval is a red layer behind the card, and
+ * through a card that is 95% transparent the whole card turned red.
+ */
+.board-card {
+  background:
+    linear-gradient(
+      var(--ds-interaction-outline-background),
+      var(--ds-interaction-outline-background)
+    ),
+    var(--ds-neutral-muted);
+}
+
+/*
  * A border around each card waiting for the admin that grows and shrinks without stopping, like
  * the "pulse" variant of Magic UI's Pulsating Button: it swells from nothing to 2px and back,
  * so what changes is its size, not its transparency. It is slower than the reference, 2s each
@@ -330,8 +365,12 @@
   }
 }
 
+/*
+ * Clipped sideways only: the column's title may be further down the page than the column
+ * itself is tall (see `.board-stay`), and must not be cut off there while the column closes.
+ */
 .column-out {
-  overflow: hidden;
+  overflow-x: clip;
   pointer-events: none;
   animation: column-out 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
@@ -354,7 +393,7 @@
 }
 
 .column-open {
-  overflow: hidden;
+  overflow-x: clip;
   pointer-events: none;
   animation: column-open 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
@@ -380,253 +419,276 @@
 }
 
 /* ---------------------------------------------------------------------------
-   "Campaign submitted" illustration. Same timeline as the Figma code layer:
-   halo, tile, plane take-off, pieces flying out, done badge, then the copy.
+   Lane bars and column titles that stay in view while the page scrolls down the board
+   (see useHeadersStay in headers-stay.ts for why this is not `position: sticky`).
    --------------------------------------------------------------------------- */
-.sent-stage {
+
+/*
+ * Each header carries its own piece of the board's grey behind it, so the cards disappear
+ * under it. The pieces reach 8px to each side: half of the 16px between two lanes and more
+ * than half of the 12px between two columns, so together they are one band across the board.
+ *
+ * - A lane's piece starts at the board's top edge, 12px above the bar, and ends halfway down
+ *   the 12px to the titles.
+ * - A title's piece starts there and ends with the title row.
+ *
+ * With the page at rest all of this is grey on the same grey: nothing shows.
+ */
+.board-stay {
   position: relative;
+  z-index: 10;
+}
+
+.board-stay::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: var(--color-muted);
+}
+
+.board-stay-lane::before {
+  inset: -12px -8px -6px;
+}
+
+.board-stay-title::before {
+  inset: -6px -8px 0;
+}
+
+/*
+ * Under the titles, the cards fade into the board's grey as they do above the scrollbar at
+ * the bottom of the board: over 6px, and they are gone 6px before they reach the title row.
+ * A fade right down to the row was tried first: a line of a card's text then stays readable
+ * until it touches the titles.
+ *
+ * These 12px are there only while the headers are held: at rest the first card starts 8px
+ * under the titles, and its top would be in the fade. They come in over the first 8px the
+ * page scrolls past the board's top edge, which is when that card reaches the title row. They
+ * let the pointer through, as the fade above the scrollbar does.
+ */
+.board-stay-title::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 100% -8px auto;
+  height: 12px;
+  background: linear-gradient(to bottom, var(--color-muted) 6px, transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+
+@keyframes headers-held {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* One pixel down for each pixel the page has scrolled past the board's top edge. */
+@keyframes headers-stay {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(var(--board-run, 0px));
+  }
+}
+
+/*
+ * The timeline is the board's own passage through the page's scrolling area. The headers move
+ * from the moment its top edge reaches the top of that area, for as many pixels as they may
+ * travel. 1ms is not a length of time here: it is what Firefox needs to run the animation.
+ */
+.board-view[data-stay="timeline"] {
+  view-timeline: --board block;
+}
+
+.board-view[data-stay="timeline"] .board-stay {
+  animation: headers-stay 1ms linear both;
+  animation-timeline: --board;
+  animation-range: exit-crossing 0% exit-crossing var(--board-run, 0px);
+}
+
+.board-view[data-stay="timeline"] .board-stay-title::after {
+  animation: headers-held 1ms linear both;
+  animation-timeline: --board;
+  animation-range: exit-crossing 0px exit-crossing 8px;
+}
+
+.board-view[data-stay="script"] .board-stay {
+  transform: translateY(var(--board-stick, 0px));
+}
+
+.board-view[data-stay="script"] .board-stay-title::after {
+  opacity: var(--board-held, 0);
+}
+
+/* ---------------------------------------------------------------------------
+   "Campaign submitted" illustration: the check with no confetti. A red disc with a white
+   check lands on two soft halos, the check draws itself, and one ripple leaves the outer
+   halo. Nothing flies around it. It replaced the paper plane and confetti of the Figma code
+   layer.
+
+   The timeline is the one of the version it was taken from, which runs on GSAP; here it is
+   CSS, so the prototype needs no animation library:
+
+     0.00s  the inner halo eases in (0.7s), the outer one from 0.10s (0.8s)
+     0.15s  the disc lands with one small overshoot (0.6s)
+     0.45s  the check draws (0.35s)
+     0.60s  one ripple leaves the outer halo and fades (1s)
+     0.70s  the copy rises: title, description, then the note field and the buttons
+     1.60s  at rest, the outer halo breathes (3.2s each way)
+
+   The three curves are GSAP's power3.out, power2.out and back.out(1.6). The last one is
+   sampled point by point where the browser can take that; elsewhere a close curve stands in.
+   --------------------------------------------------------------------------- */
+:root {
+  --sent-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --sent-out-soft: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --sent-back: cubic-bezier(0.34, 1.53, 0.64, 1);
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --sent-back: linear(
+      0, 0.2148, 0.4006, 0.5593, 0.6928, 0.8031, 0.8922, 0.962, 1.0144, 1.0514, 1.075,
+      1.0871, 1.0896, 1.0845, 1.0738, 1.0594, 1.0432, 1.0272, 1.0134, 1.0037, 1
+    );
+  }
+}
+
+.sent-stage {
+  display: block;
   width: 320px;
   height: 176px;
   flex: none;
+  /* The ripple grows 2px past the stage, above and below. */
+  overflow: visible;
+}
+
+/* Everything scales about the centre of the stage. */
+.sent-stage .halo,
+.sent-stage .ripple,
+.sent-stage .hero {
+  transform-origin: 160px 88px;
 }
 
 .sent-stage .halo {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  border-radius: 50%;
-  background: var(--ds-brand-subtle);
-  transform: translate(-50%, -50%) scale(0);
-  animation:
-    halo-in 0.7s var(--ease-spring) forwards,
-    halo-breathe 3.2s ease-in-out 0.9s infinite;
-}
-
-.sent-stage .halo.a {
-  width: 168px;
-  height: 168px;
-}
-
-.sent-stage .halo.b {
-  width: 120px;
-  height: 120px;
-  animation-delay: 0.08s, 1.1s;
-}
-
-@keyframes halo-in {
-  to {
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-@keyframes halo-breathe {
-  0%,
-  100% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(1.05);
-  }
-}
-
-.sent-stage .trail {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-}
-
-.sent-stage .trail path {
-  fill: none;
-  stroke: rgb(61 61 134 / 0.35);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 2 8;
+  fill: var(--ds-action-primary);
   opacity: 0;
+  transform: scale(0.85);
 }
 
-[data-theme="dark"] .sent-stage .trail .dash {
-  stroke: rgb(190 190 255 / 0.4);
+.sent-stage .halo.inner {
+  fill-opacity: 0.1;
+  animation: sent-halo-in 0.7s var(--sent-out) forwards;
 }
 
-.sent-stage .trail .mask-path {
-  stroke: #fff;
-  stroke-width: 6;
-  stroke-dasharray: 240;
-  stroke-dashoffset: 240;
-  opacity: 1;
-  animation: sent-draw 0.5s var(--ease-out-soft) 0.5s forwards;
-}
-
-.sent-stage .trail .dash {
-  animation: sent-fade-in 0.12s linear 0.5s forwards;
-}
-
-@keyframes sent-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes sent-fade-in {
-  to {
-    opacity: 1;
-  }
-}
-
-.sent-stage .piece {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  opacity: 0;
-  transform: translate(-50%, -50%) translate(0, 0) rotate(0deg) scale(0.2);
+.sent-stage .halo.outer {
+  fill-opacity: 0.07;
   animation:
-    sent-fly 0.9s var(--ease-out-soft) calc(0.42s + var(--d, 0s)) forwards,
-    sent-drift 3.6s ease-in-out calc(1.4s + var(--d, 0s)) infinite;
+    sent-halo-in 0.8s var(--sent-out) 0.1s forwards,
+    sent-halo-breathe 3.2s cubic-bezier(0.37, 0, 0.63, 1) 1.6s infinite alternate;
 }
 
-@keyframes sent-fly {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) translate(0, 0) rotate(0deg) scale(0.2);
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r, 0deg)) scale(1);
-  }
-}
-
-@keyframes sent-drift {
-  0%,
-  100% {
-    transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r, 0deg));
-  }
-  50% {
-    transform: translate(-50%, -50%) translate(calc(var(--x) + var(--fx, 2px)), calc(var(--y) - 5px))
-      rotate(calc(var(--r, 0deg) + 6deg));
-  }
-}
-
-.sent-stage .dot {
-  width: var(--s, 8px);
-  height: var(--s, 8px);
-  border-radius: 50%;
-  background: var(--c);
-}
-
-.sent-stage .bar {
-  width: 14px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--c);
-}
-
-.sent-stage .mail {
-  width: 20px;
-  height: 20px;
-  color: var(--c);
-}
-
-.sent-stage .mail svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.sent-stage .tile {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 88px;
-  height: 88px;
-  border-radius: 26px;
-  background: var(--ds-brand-solid);
-  box-shadow: 0 12px 24px rgb(239 43 85 / 0.28);
-  display: grid;
-  place-items: center;
-  transform: translate(-50%, -50%) rotate(-18deg) scale(0);
-  animation: sent-tile-in 0.7s var(--ease-spring) 0.12s forwards;
-}
-
-@keyframes sent-tile-in {
+@keyframes sent-halo-in {
   to {
-    transform: translate(-50%, -50%) rotate(6deg) scale(1);
-  }
-}
-
-.sent-stage .tile svg {
-  width: 40px;
-  height: 40px;
-  overflow: visible;
-}
-
-.sent-stage .plane {
-  transform-origin: 50% 50%;
-  transform-box: fill-box;
-  animation: sent-takeoff 1.1s var(--ease-out-soft) 0.5s both;
-}
-
-@keyframes sent-takeoff {
-  0% {
-    transform: translate(-26px, 26px) scale(0.5);
-    opacity: 0;
-  }
-  45% {
-    transform: translate(4px, -4px) scale(1.06);
     opacity: 1;
-  }
-  70% {
-    transform: translate(-1px, 1px) scale(0.98);
-  }
-  100% {
-    transform: translate(0, 0) scale(1);
-    opacity: 1;
-  }
-}
-
-.sent-stage .done {
-  position: absolute;
-  left: calc(50% + 26px);
-  top: calc(50% + 24px);
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #22c55e;
-  border: 3px solid var(--ds-surface-popover);
-  display: grid;
-  place-items: center;
-  transform: scale(0);
-  animation: sent-badge-in 0.5s var(--ease-spring) 1.05s forwards;
-}
-
-@keyframes sent-badge-in {
-  to {
     transform: scale(1);
   }
 }
 
-.sent-stage .done svg {
-  width: 18px;
-  height: 18px;
+@keyframes sent-halo-breathe {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.03);
+  }
 }
 
-.sent-stage .done path {
-  stroke-dasharray: 20;
-  stroke-dashoffset: 20;
-  animation: sent-draw 0.3s ease-out 1.25s forwards;
+.sent-stage .ripple {
+  stroke: var(--ds-action-primary);
+  stroke-width: 1.5;
+  opacity: 0;
+  animation:
+    sent-ripple-grow 1s var(--sent-out-soft) 0.6s forwards,
+    sent-ripple-fade 1s linear 0.6s forwards;
+}
+
+@keyframes sent-ripple-grow {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.16);
+  }
+}
+
+@keyframes sent-ripple-fade {
+  0% {
+    opacity: 0;
+    animation-timing-function: linear;
+  }
+  10% {
+    opacity: 0.28;
+    animation-timing-function: var(--sent-out-soft);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.sent-stage .hero {
+  opacity: 0;
+  transform: scale(0.6);
+  animation: sent-hero-in 0.6s var(--sent-back) 0.15s forwards;
+}
+
+@keyframes sent-hero-in {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sent-stage .disc {
+  fill: var(--ds-action-primary);
+}
+
+.sent-stage feDropShadow {
+  flood-color: var(--ds-action-primary);
+  flood-opacity: 0.25;
+}
+
+/* The path is 1 long (pathLength), so one dash covers it and sliding the dash draws it. */
+.sent-stage .check {
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: sent-check-draw 0.35s var(--sent-out-soft) 0.45s forwards;
+}
+
+@keyframes sent-check-draw {
+  from {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
 }
 
 .sent-rise {
   opacity: 0;
   transform: translateY(8px);
-  animation: sent-rise 0.5s var(--ease-out-soft) var(--rise-delay, 0.95s) forwards;
+  animation: sent-rise 0.6s var(--sent-out) var(--rise-delay, 0.7s) forwards;
 }
 
 @keyframes sent-rise {
