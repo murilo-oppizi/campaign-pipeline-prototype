@@ -34,14 +34,30 @@ export function MenuContent({
   )
 }
 
-export function MenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
+/**
+ * MenuItem. `variant="destructive"` is the library's Destructive style: the label and the icon
+ * in action/destructive, and destructive at 10% behind them when highlighted.
+ */
+export function MenuItem({
+  className,
+  variant = "default",
+  ...props
+}: MenuPrimitive.Item.Props & { variant?: "default" | "destructive" }) {
   return (
     <MenuPrimitive.Item
       className={cn(
-        "data-[highlighted]:bg-accent flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0",
+        "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0",
+        variant === "destructive"
+          ? "text-destructive data-[highlighted]:bg-destructive-10"
+          : "data-[highlighted]:bg-accent",
         className
       )}
       {...props}
     />
   )
+}
+
+/** MenuSeparator: a 1px line in interaction/border, edge to edge of the menu. */
+export function MenuSeparator() {
+  return <div role="separator" className="bg-border -mx-1 my-1 h-px" />
 }

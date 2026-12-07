@@ -1,6 +1,7 @@
 import { IconCheck, IconClipboardCheck, IconSearch } from "@tabler/icons-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
+import { DeleteDialog } from "@/components/dialogs/delete-dialog"
 import { ReasonDialog, RejectDialog } from "@/components/dialogs/reject-dialog"
 import { ReviewDialog } from "@/components/dialogs/review-dialog"
 import { SubmittedDialog } from "@/components/dialogs/submitted-dialog"
@@ -91,6 +92,10 @@ export default function App() {
   const [reviewOpen, setReviewOpen] = useState(false)
   const [submittedOpen, setSubmittedOpen] = useState(false)
   const [rejectOpen, setRejectOpen] = useState(false)
+  // The campaign the delete confirmation asks about. Kept as the campaign itself, not its id,
+  // so the dialog can still name it while it fades out after the campaign is gone.
+  const [deleting, setDeleting] = useState<Campaign | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [reasonOpen, setReasonOpen] = useState(false)
 
   const [arrivedId, setArrivedId] = useState<string | null>(null)
@@ -140,6 +145,15 @@ export default function App() {
     setStages((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
     )
+
+  // The eye-off button on a column. There is no toast: the column closes sideways on the
+  // board, and its chip in "Pipeline stages" flashes once as it switches off, which shows
+  // both that it was hidden and where to bring it back from.
+  const [flashedStage, setFlashedStage] = useState<StageId | null>(null)
+  const hideStage = (id: StageId) => {
+    setStages((current) => current.filter((item) => item !== id))
+    setFlashedStage(id)
+  }
 
   const showStage = (id: StageId) =>
     setStages((current) => (current.includes(id) ? current : [...current, id]))
@@ -195,10 +209,19 @@ export default function App() {
     toast("Campaign rejected", `${campaign.name} is back in drafts with your reason.`)
   }
 
-  const handleCopyLink = (campaign: Campaign) => {
-    const link = `${window.location.origin}${window.location.pathname}#${campaign.id}`
-    navigator.clipboard?.writeText(link).catch(() => {})
-    toast("Link copied", `Anyone in Canopy can open ${campaign.name} with it.`)
+  // "Edit campaign" in a card's menu. The builder it would open is not part of the prototype.
+  const handleEdit = () =>
+    toast("Edit campaign", "The campaign builder is outside this prototype.")
+
+  // "Delete campaign" in a card's menu asks first; the campaign goes when the admin confirms.
+  const askDelete = (campaign: Campaign) => {
+    setDeleting(campaign)
+    setDeleteOpen(true)
+  }
+  const handleDelete = (campaign: Campaign) => {
+    setDeleteOpen(false)
+    setCampaigns((current) => current.filter((item) => item.id !== campaign.id))
+    toast("Campaign deleted", `${campaign.name} was removed.`)
   }
 
   const scenario: Scenario = submittedOpen
@@ -224,6 +247,7 @@ export default function App() {
     setArrivedId(null)
     setRejectOpen(false)
     setReasonOpen(false)
+    setDeleteOpen(false)
     setOpenId(BLACK_FRIDAY_ID)
     setReviewOpen(next === "review")
     setSubmittedOpen(next === "submitted")
@@ -262,8 +286,8 @@ export default function App() {
               </p>
             </div>
 
-            <section className="bg-card flex flex-col gap-6 rounded-xl border py-[23px] shadow-xs">
-              <div className="flex items-start justify-between gap-6 px-[23px]">
+            <section className="bg-card flex flex-col gap-4 rounded-xl border py-[15px] shadow-xs">
+              <div className="flex items-start justify-between gap-6 px-[15px]">
                 <div className="flex min-w-0 flex-col gap-1.5">
                   <h2 className="text-card-foreground text-lg leading-7 font-medium">
                     Campaign pipeline
@@ -289,11 +313,11 @@ export default function App() {
                 </Button>
               </div>
 
-              <div className="flex flex-col gap-5 px-[23px]">
-                <div className="flex items-end gap-3">
-                  <div className="flex w-64 shrink-0 flex-col gap-2">
+              <div className="flex flex-col gap-3 px-[15px]">
+                <div className="flex items-end gap-2">
+                  <div className="flex w-64 shrink-0 flex-col gap-1.5">
                     <FieldLabel htmlFor="campaign-search">Search</FieldLabel>
-                    <div className="bg-outline-bg border-input focus-within:border-ring flex h-9 items-center gap-2 rounded-md border px-[11px] transition-[border-color,box-shadow] duration-150 focus-within:shadow-[var(--ds-focus-default)]">
+                    <div className="bg-outline-bg border-input focus-within:border-ring flex h-8 items-center gap-2 rounded-md border px-[11px] transition-[border-color,box-shadow] duration-150 focus-within:shadow-[var(--ds-focus-default)]">
                       <IconSearch className="text-muted-foreground size-4 shrink-0" />
                       <input
                         id="campaign-search"
@@ -306,10 +330,11 @@ export default function App() {
                       />
                     </div>
                   </div>
-                  <div className="flex min-w-0 flex-1 gap-3">
-                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div className="flex min-w-0 flex-1 gap-2">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <FieldLabel>Teams</FieldLabel>
                       <Select
+                        size="sm"
                         aria-label="Teams"
                         value={team}
                         onValueChange={setTeam}
@@ -319,9 +344,10 @@ export default function App() {
                         ]}
                       />
                     </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <FieldLabel>Channels</FieldLabel>
                       <Select
+                        size="sm"
                         aria-label="Channels"
                         value={channel}
                         onValueChange={setChannel}
@@ -331,9 +357,10 @@ export default function App() {
                         ]}
                       />
                     </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <FieldLabel>Requester</FieldLabel>
                       <Select
+                        size="sm"
                         aria-label="Requester"
                         value={requester}
                         onValueChange={setRequester}
@@ -347,7 +374,7 @@ export default function App() {
                 </div>
 
                 <div className="flex items-end gap-5">
-                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="text-sm font-medium" id="pipeline-stages-label">
                       Pipeline stages
                     </span>
@@ -361,6 +388,8 @@ export default function App() {
                           key={stage.id}
                           active={stages.includes(stage.id)}
                           onClick={() => toggleStage(stage.id)}
+                          className={flashedStage === stage.id ? "chip-flash" : undefined}
+                          onAnimationEnd={() => setFlashedStage(null)}
                         >
                           {stage.label}
                         </StageChip>
@@ -391,7 +420,9 @@ export default function App() {
                   filtered={filtered}
                   arrivedId={arrivedId}
                   onAction={handleAction}
-                  onCopyLink={handleCopyLink}
+                  onEdit={handleEdit}
+                  onDelete={askDelete}
+                  onHideStage={hideStage}
                 />
               </div>
             </section>
@@ -435,6 +466,13 @@ export default function App() {
       />
 
       <ReasonDialog campaign={openCampaign} open={reasonOpen} onOpenChange={setReasonOpen} />
+
+      <DeleteDialog
+        campaign={deleting}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onDelete={handleDelete}
+      />
 
       <PrototypePanel scenario={scenario} onSelect={applyScenario} compact={collapsed} />
       <Toaster />

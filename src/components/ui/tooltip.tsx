@@ -42,6 +42,7 @@ export function Tooltip({
   content,
   side = "top",
   align = "center",
+  alignOffset = 0,
   anchor,
   hoverable = false,
   disabled = false,
@@ -51,6 +52,8 @@ export function Tooltip({
   content: React.ReactNode
   side?: Side
   align?: "start" | "center" | "end"
+  /** Moves the tooltip along the edge it is aligned to, in pixels. */
+  alignOffset?: number
   /** Places the tooltip against this element, when that is not the one that opens it. */
   anchor?: React.RefObject<Element | null>
   /** Keeps the tooltip open while the pointer is on it. */
@@ -69,6 +72,7 @@ export function Tooltip({
         <TooltipPrimitive.Positioner
           side={side}
           align={align}
+          alignOffset={alignOffset}
           anchor={anchor}
           sideOffset={8}
           collisionPadding={8}
@@ -119,9 +123,11 @@ export function Tooltip({
  * does nothing, and the pointer stays an arrow over it. Screen readers do not read tooltips,
  * so the explanation is also the button's name.
  *
- * The arrow always points at the middle of the word. With `align="start"` the tooltip's left
- * edge is on the word's left edge, so under a short word the arrow is near the tooltip's left
- * corner, not in the middle of its side as in the library's four variants.
+ * The arrow always points at the middle of the word. With `align="start"` above or below the
+ * word, the tooltip starts 12px before the word, which is the tooltip's own padding, so its
+ * text starts exactly under the word's first letter. Under a short word the arrow is then
+ * near the tooltip's left corner, not in the middle of its side as in the library's four
+ * variants.
  *
  * The explanation is a sentence, so by default it stays open while the pointer is on it, as
  * the library asks. That only works where the tooltip covers no other control: pick a `side`
@@ -149,11 +155,16 @@ export function InfoTip({
   hoverable?: boolean
   className?: string
 }) {
+  // The tooltip has 12px of padding before its text. Starting it 12px before the word puts
+  // the two texts on one vertical line.
+  const flush = align === "start" && (side === "top" || side === "bottom")
+
   return (
     <Tooltip
       content={content}
       side={side}
       align={align}
+      alignOffset={flush ? -12 : 0}
       anchor={anchor}
       hoverable={hoverable}
       closeOnClick={false}

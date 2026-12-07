@@ -44,24 +44,22 @@ function usePop(value: number) {
   return pop
 }
 
-/** Badge Number: the count at the right of a column header. */
-export function CountBadge({ value, className }: { value: number; className?: string }) {
-  const pop = usePop(value)
-  return (
-    <span
-      className={cn(
-        "bg-primary text-primary-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-center text-xs font-medium",
-        pop && "count-pop",
-        className
-      )}
-    >
-      {value}
-    </span>
-  )
-}
+/**
+ * The white count pill of the Campaign Setup bar: a white fill, the text colour and a hairline
+ * at 20%. The column titles use it as it is; a lane bar passes its own text and hairline.
+ */
+export const NEUTRAL_COUNT = "bg-card text-foreground inset-ring inset-ring-adaptive-20"
 
-/** Badge (Default, Solid) unless `className` restyles it: the count on a lane header. */
-export function LaneCountBadge({ value, className }: { value: number; className?: string }) {
+/**
+ * The count after a lane's or a column's title. Badge (Default, Solid) unless `className`
+ * restyles it, which both do.
+ *
+ * Columns had the library's Badge Number in the primary colour before: a red dot on every
+ * column, pulling the eye to eight numbers that ask nothing of anyone. Plain text, "Draft (7)",
+ * was tried in its place; the lane's pill was preferred, so lanes and columns count the same
+ * way.
+ */
+export function CountPill({ value, className }: { value: number; className?: string }) {
   const pop = usePop(value)
   return (
     <span

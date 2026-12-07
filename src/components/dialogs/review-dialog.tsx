@@ -1,6 +1,7 @@
 import { IconCheck, IconClock, IconEdit, IconLink, IconX } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
 
+import { RejectionNote } from "@/components/dialogs/reject-dialog"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import {
@@ -79,19 +80,31 @@ function ApprovalStatus({ campaign }: { campaign: Campaign }) {
   const stageLabel = STAGES.find((item) => item.id === campaign.stage)!.label
   const state = (index: number) => (step > index ? "done" : step === index ? "current" : "upcoming")
   const live = campaign.stage === "active"
+  const rejected = Boolean(campaign.rejection)
 
   return (
     <Section>
       <div className="flex items-start gap-2">
         <h3 className="text-sm font-medium">Approval status</h3>
+        {/* Rejected is red and only the word, the same tone as the Rejected badge on the
+            card: destructive at 10% behind destructive text. It has no icon; the clock of the
+            other statuses means "waiting", which a rejected campaign is not. */}
         <span
           className={cn(
             "inline-flex h-5 items-center gap-1 rounded-full px-2 text-xs font-medium",
-            live ? "bg-success-subtle text-success-solid" : "bg-warning-subtle text-warning-solid"
+            live
+              ? "bg-success-subtle text-success-solid"
+              : rejected
+                ? "bg-destructive-10 text-destructive"
+                : "bg-warning-subtle text-warning-solid"
           )}
         >
-          {live ? <IconCheck className="size-3" /> : <IconClock className="size-3" />}
-          {live ? "Live" : campaign.rejection ? "Rejected, back in drafts" : stageLabel}
+          {live ? (
+            <IconCheck className="size-3" />
+          ) : rejected ? null : (
+            <IconClock className="size-3" />
+          )}
+          {live ? "Live" : rejected ? "Rejected" : stageLabel}
         </span>
       </div>
       <div className="flex items-center gap-3 py-4">
@@ -101,6 +114,9 @@ function ApprovalStatus({ campaign }: { campaign: Campaign }) {
         <span className={cn("h-px flex-1", step > 2 ? "bg-foreground" : "bg-border")} />
         <Step index={3} label="Production review" state={state(3)} />
       </div>
+      {/* A rejected campaign's card has no "See reason for rejection" button any more:
+          opening the campaign shows the note here, next to the status it explains. */}
+      {campaign.rejection && <RejectionNote rejection={campaign.rejection} />}
     </Section>
   )
 }
@@ -197,13 +213,19 @@ export function ReviewDialog({
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
                 className={cn(
-                  "focus-ring flex h-10 items-center px-6 text-sm font-medium transition-colors",
+                  "group flex h-10 items-center px-6 text-sm font-medium outline-none transition-colors",
                   tab === id
                     ? "border-primary text-foreground border-b-2"
                     : "text-muted-foreground hover:text-foreground border-b"
                 )}
               >
-                {label}
+                {/* The focus ring goes around the label, not the whole tab. The tab's box touches
+                    the top of the scrolling area, which cut the ring off, and its bottom edge is
+                    the underline. The library's Line Tabs have no focus state; the label's box
+                    (4px by 8px, radius md) is the one its other Tabs use for theirs. */}
+                <span className="-mx-2 rounded-md px-2 py-1 group-focus-visible:shadow-[var(--ds-focus-default)]">
+                  {label}
+                </span>
               </button>
             ))}
             <span className="flex-1 border-b" />

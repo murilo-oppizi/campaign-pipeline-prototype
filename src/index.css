@@ -208,14 +208,20 @@
 
 /*
  * A border around each card waiting for the admin that grows and shrinks without stopping, like
- * the "pulse" variant of Magic UI's Pulsating Button: it swells from nothing to 4px and back,
+ * the "pulse" variant of Magic UI's Pulsating Button: it swells from nothing to 2px and back,
  * so what changes is its size, not its transparency. It is slower than the reference, 2s each
  * way with an ease at both ends, so it reads as breathing.
  *
- * The border is a gradient in the brand's colours, strongest at the top left and fading to a
- * pale pink at the bottom right. The gradient is inside the border only: no glow, no blur.
- * A box-shadow cannot hold a gradient, so the ring is a layer of its own behind the card,
- * 4px larger on every side; the card covers the middle of it.
+ * The border is one colour, action/primary, the colour of the "Review campaign" button inside
+ * the card and of the card's own border on hover. No glow, no blur. It was a gradient from
+ * the brand's strong pink at the top left to a pale pink at the bottom right; at 2px the pale
+ * end was too faint to read, so half of the border seemed to be missing.
+ *
+ * The ring is a layer of its own behind the card, 2px larger on every side; the card covers
+ * the middle of it.
+ *
+ * It was 4px. With cards 8px apart, two waiting cards' rings then met in the gap between
+ * them; at 2px they leave 4px of it clear.
  *
  * The layer never changes size. It is revealed by a clip that opens from the card's edge to
  * the layer's edge. Growing the layer itself looked like a low frame rate: the ring only moves
@@ -226,28 +232,23 @@
  * AttentionRing in campaign-card.tsx), which places it on a clock shared by the whole page.
  *
  * A version that pulsed twice and stopped was tried and dropped: the quicker pulses left the
- * ring thin most of the time, and a thin ring shows too little of the gradient.
+ * ring thin most of the time.
  */
 @keyframes attention-breathe {
   from {
     /* Clipped back to the card's own outline (and its 14px radius): nothing shows. */
-    clip-path: inset(4px round var(--ds-radius-xl));
+    clip-path: inset(2px round var(--ds-radius-xl));
   }
   to {
-    clip-path: inset(0 round calc(var(--ds-radius-xl) + 4px));
+    clip-path: inset(0 round calc(var(--ds-radius-xl) + 2px));
   }
 }
 
 .attention-ring {
   position: absolute;
   z-index: -1;
-  inset: -4px;
-  background: linear-gradient(
-    135deg,
-    var(--ds-tw-brand-500) 0%,
-    var(--ds-tw-brand-300) 55%,
-    var(--ds-tw-brand-200) 100%
-  );
+  inset: -2px;
+  background: var(--ds-action-primary);
   pointer-events: none;
   animation: attention-breathe 2s ease-in-out infinite alternate;
 }
@@ -256,7 +257,7 @@
   /* Still marked, without the motion: the border holds at half its size. */
   .attention-ring {
     animation: none;
-    clip-path: inset(2px round calc(var(--ds-radius-xl) + 2px));
+    clip-path: inset(1px round calc(var(--ds-radius-xl) + 1px));
   }
 }
 
@@ -304,6 +305,78 @@
 
 .column-in {
   animation: column-in 0.32s var(--ease-out-soft) both;
+}
+
+/*
+ * A column that was just hidden closes sideways: it narrows to nothing while it fades, and the
+ * columns after it slide over to take its place. That is what says "hidden", not "deleted":
+ * the rest of the board closes the gap instead of jumping. The board keeps the column in the
+ * page for as long as this takes (see Board in board.tsx).
+ *
+ * The negative margin takes back the 12px gap that follows a column, so nothing jumps when the
+ * column finally leaves the page. The column's content keeps its own width and is clipped, so
+ * the cards do not squeeze as it closes.
+ *
+ * It starts from whatever the column is (there is no `from`), and eases in and out over 0.35s,
+ * slow enough at both ends for the eye to follow the column closing. It is an animation, not a
+ * transition: a transition did not fade the column, because the entrance animation it replaces
+ * had been holding the opacity.
+ */
+@keyframes column-out {
+  to {
+    width: 0;
+    margin-right: -12px;
+    opacity: 0;
+  }
+}
+
+.column-out {
+  overflow: hidden;
+  pointer-events: none;
+  animation: column-out 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/*
+ * A column switched back on opens the way a hidden one closes, played backwards: it widens
+ * from nothing while it fades in, and the columns after it slide over to make room. Same
+ * length and easing as `column-out`.
+ *
+ * Only for a column that joins a board already on screen. When the page loads, every column
+ * arrives with `column-in`, the soft rise above: eight columns opening sideways at once is a
+ * lot of movement for a page that is only appearing.
+ */
+@keyframes column-open {
+  from {
+    width: 0;
+    margin-right: -12px;
+    opacity: 0;
+  }
+}
+
+.column-open {
+  overflow: hidden;
+  pointer-events: none;
+  animation: column-open 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/*
+ * The stage chip of a column hidden from the board: a ring in the focus colour opens around
+ * it once and fades, so the eye is led to where the column was switched off and can be
+ * switched back on.
+ */
+@keyframes chip-flash {
+  from {
+    outline: 3px solid var(--ds-alpha-ring-50);
+    outline-offset: 0;
+  }
+  to {
+    outline: 3px solid transparent;
+    outline-offset: 4px;
+  }
+}
+
+.chip-flash {
+  animation: chip-flash 0.7s ease-out;
 }
 
 /* ---------------------------------------------------------------------------
@@ -569,9 +642,19 @@
   .card-arrive,
   .count-pop,
   .fade-rise,
-  .column-in {
+  .column-in,
+  .column-open {
     animation-duration: 0.01s !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
+  }
+
+  /* No closing column and no ring: the board does not wait for them either. */
+  .column-out {
+    animation: none;
+  }
+
+  .chip-flash {
+    animation: none;
   }
 }
